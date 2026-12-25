@@ -54,6 +54,10 @@ Light, dark and parchment themes; custom themes from a JSON file.
 ### Files of any quality
 The application accepts sparse files (names and a few places) as well as detailed ones: addresses with or without a place, structured or free, any number of residences.
 
+### Limits of this version
+- Some old files write “Of, Town” (“native of”): “Of” is then taken for the name of the town.
+- A text typed in a place field that is not a place (a date, a remark) is treated as one. It is to be corrected in the genealogy software.
+
 ## Out of scope
 Online sharing, editing relationships or names.
 
