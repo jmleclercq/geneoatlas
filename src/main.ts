@@ -5,8 +5,8 @@ import { csv, enrichGedcom, slug, type WorkFile } from './export';
 import { browserTarget, serverStatus, serverTarget, setServerFolder, type ServerStatus, type Target } from './folder';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
-import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, searchAddress, type LonLat, type Mode } from './geo';
-import { aerialUrl, localityOf, locateAddress, streetPhotos, streetWords, words } from './around';
+import { arc, GEOCODER_HOSTS, geocode, searchAddress, type LonLat } from './geo';
+import { aerialTiles, findAerial, periodsFrom, type Period, localityOf, locateAddress, streetPhotos, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
@@ -33,7 +33,11 @@ let until = THIS_YEAR;
 let showLiving = false;
 let openPlace: string | undefined;
 let picking: string | undefined;
-let oldPhotos = false;
+let aerial = false;
+/** Where and when the aerial background of the map has to be taken. */
+let moment: { at?: LonLat; year?: number } = {};
+let shownPeriod: Period | undefined;
+let aerialRequest = 0;
 let geocoding: { done: number; total: number } | undefined;
 let showMedia = false;
 let message = '';
@@ -525,7 +529,6 @@ async function openGedcom(text: string, demo = false) {
   settings.root = undefined;
   if (!useTree(text)) { settings.root = previousRoot; message = t('error.empty'); render(); return; }
   settings.demo = demo;
-  settings.modes = {};
   back = undefined;
   message = '';
   keepStorage();
@@ -642,26 +645,27 @@ function personSearch(current: string, onPick: (id: string) => void) {
 
 /* ---------- views ---------- */
 
-interface Stop { event: LifeEvent; at?: LonLat; from?: LonLat; mode?: Mode; key: string }
+interface Stop { event: LifeEvent; at?: LonLat; from?: LonLat }
 
-/** A child's birth tells where the child was born, not that the parent moved there. */
-const onRoute = (e: LifeEvent) => e.type !== 'childBirth';
+/**
+ * A child's birth does not say the parent moved there, a burial is not part of a life, and an event
+ * without a date cannot be placed between two others: none of them draws the route.
+ */
+const onRoute = (e: LifeEvent) =>
+  e.type !== 'childBirth' && e.type !== 'burial' && (e.year !== undefined || e.type === 'birth' || e.type === 'death');
+
+/** Events that wait for a date; occupations are listed under the name. */
+const isUndated = (e: LifeEvent) => e.year === undefined && !['birth', 'death', 'burial', 'childBirth', 'occupation'].includes(e.type);
 
 function stopsOf(person: Person): Stop[] {
   let previous: LonLat | undefined;
-  // Occupations are listed under the name; homes without a year cannot be placed on the route.
-  const events = journey(tree!, person, hidden())
-    .filter((e) => e.type !== 'occupation' && (e.type !== 'residence' || e.year !== undefined));
-  return events.map((event, i) => {
+  return journey(tree!, person, hidden()).filter((e) => e.type !== 'occupation' && !isUndated(e)).map((event) => {
     const at = coordsOf(event);
-    const moved = onRoute(event) && at && previous && (at[0] !== previous[0] || at[1] !== previous[1]);
-    const key = `${person.id}:${event.type}:${event.sort || i}:${event.place}`;
-    const stopAt: Stop = { event, at, key };
-    if (moved) {
-      stopAt.from = previous;
-      stopAt.mode = settings.modes[key] ?? guessMode(previous!, at, event.year);
+    const stopAt: Stop = { event, at };
+    if (onRoute(event) && at) {
+      if (previous && (at[0] !== previous[0] || at[1] !== previous[1])) stopAt.from = previous;
+      previous = at;
     }
-    if (at && onRoute(event)) previous = at;
     return stopAt;
   });
 }
@@ -693,16 +697,7 @@ function lifeView(fit: boolean) {
       s.event.deduced ? h('span', { class: 'tag' }, t('life.deduced')) : '',
       h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace')),
       s.event.address ? h('span', { class: 'muted block' }, `🏠 ${s.event.address}`) : ''),
-    ...editButtons(person!, s.event),
-    s.mode && h('button', {
-      class: 'mode', title: `${t(`mode.${s.mode}`)} — ${t('mode.change')}`, 'aria-label': t(`mode.${s.mode}`),
-      onclick: () => {
-        const all = Object.keys(MODES) as Mode[];
-        settings.modes[s.key] = all[(all.indexOf(s.mode!) + 1) % all.length];
-        save();
-        renderSide(false);
-      },
-    }, MODES[s.mode])));
+    ...editButtons(person!, s.event)));
 
   function goTo(i: number) {
     map?.stop();
@@ -710,13 +705,13 @@ function lifeView(fit: boolean) {
     renderSide(false);
     const { at, event } = stops[i];
     focus = event.precise ? at : undefined;
-    if (at) map?.flyTo(at, !!focus);
+    if (at) map?.flyTo(at, !!focus || aerial);
     if (event.place) showPlace(event.place);
   }
 
   const events = journey(tree!, person, hide);
   const jobs = events.filter((e) => e.type === 'occupation');
-  const undated = events.filter((e) => e.type === 'residence' && e.year === undefined);
+  const undated = events.filter(isUndated);
   // Show something on the right as soon as a person is chosen (on a phone it would hide the map).
   if (panelFor !== person.id) {
     panelFor = person.id;
@@ -751,7 +746,9 @@ function lifeView(fit: boolean) {
   if (undated.length) {
     side.append(h('h3', {}, t('home.undated')), h('p', { class: 'muted small' }, t('home.undatedHelp')),
       ...undated.map((e) => editing && editKey(e) === editing ? editForm(person!, e) : h('div', { class: 'row' },
-        h('button', { class: 'grow', onclick: () => e.place && showPlace(e.place) }, e.place ?? t('life.noplace'),
+        h('button', { class: 'grow', onclick: () => e.place && showPlace(e.place) }, t(`event.${e.type}`),
+          e.relative ? ` · ${nameOf(e.relative, hide)}` : '',
+          h('span', { class: 'muted block' }, e.place ?? t('life.noplace')),
           e.address ? h('span', { class: 'muted block' }, `🏠 ${e.address}`) : ''),
         ...editButtons(person!, e))));
   }
@@ -767,7 +764,25 @@ function lifeView(fit: boolean) {
       ...notes.map((n) => h('p', { class: 'note-text' }, n.label ? h('strong', {}, `${n.label} — `) : '', n.text))));
   }
   drawJourney(stops);
+  const current = stops[step];
+  moment = { at: current?.at, year: current?.event.year };
   if (fit) map?.fit(stops.flatMap((s) => (s.at && onRoute(s.event) ? [s.at] : [])));
+}
+
+/** Puts under the map the aerial photos of the time of the selected event. */
+async function showAerial() {
+  const request = ++aerialRequest;
+  let period: Period | undefined;
+  if (aerial && view === 'life') {
+    period = periodsFrom(moment.year)[0];
+    // Some surveys have holes: take the first later one that covers the spot.
+    if (moment.at) period = await findAerial(moment.at, moment.year).then((f) => f?.period ?? period, () => period);
+  }
+  if (request !== aerialRequest) return;
+  const changedName = shownPeriod?.name !== period?.name;
+  shownPeriod = period;
+  map?.setAerial(period ? aerialTiles(period) : '');
+  if (changedName) renderHeader();
 }
 
 function drawJourney(stops: Stop[]) {
@@ -794,7 +809,7 @@ function play(stops: Stop[]) {
     step = n - 1;
     renderSide(false);
     if (openPlace && s.event.place) { focus = s.event.precise ? s.at : undefined; showPlace(s.event.place); }
-    map?.travel(s.from!, s.at!, s.mode!, trail(stops, n - 1, accent()), accent(), () => next(n));
+    map?.travel(s.from!, s.at!, trail(stops, n - 1, accent()), accent(), () => next(n));
   };
   map?.fit(stops.flatMap((s) => (s.at && onRoute(s.event) ? [s.at] : [])));
   next(first);
@@ -929,8 +944,8 @@ function showPlace(place: string) {
 }
 
 /** Images of one address; anything that cannot be tied to it is left out. */
-function addressPictures(address: string, place: string, exact?: LonLat) {
-  const key = `${address}|${place}|${exact ?? ''}|${lang}`;
+function addressPictures(address: string, place: string, year?: number, exact?: LonLat) {
+  const key = `${address}|${place}|${year ?? ''}|${exact ?? ''}|${lang}`;
   const known = addressBlocks.get(key);
   if (known) return known;
   const block = h('div', {}, h('p', { class: 'muted' }, '…'));
@@ -953,9 +968,9 @@ function addressPictures(address: string, place: string, exact?: LonLat) {
       if (found.level === 'street') out.push(h('p', { class: 'muted small' }, t('address.streetOnly')));
       const at = found.coords;
       const map = `https://www.google.com/maps/search/?api=1&query=${at[1]},${at[0]}`;
-      const views: Node[] = /france/i.test(place)
-        ? [figure(aerialUrl(at, false), map, t('address.aerial'), 'aerial'), figure(aerialUrl(at, true), map, t('address.aerialOld'), 'aerial')]
-        : [];
+      const views: Node[] = [];
+      const sky = /france/i.test(place) ? await findAerial(at, year) : undefined;
+      if (sky) views.push(figure(sky.url, map, `${t('address.aerial', { period: sky.period.name })}`, 'aerial'));
       const street = await streetPhotos(at);
       views.push(...street.map((x) => figure(x.thumb, x.page,
         `${t('address.street')} ${x.year} · ${x.metres} m · © ${x.credit}`)));
@@ -1102,12 +1117,14 @@ function renderPlace() {
   ] : [];
 
   // The same address written twice is shown once, with everyone it is attached to.
-  const spelled = new Map<string, { address: string; exact?: LonLat; names: Set<string> }>();
-  for (const { person: who, event: { address: text, precise, coords } } of own) {
+  const spelled = new Map<string, { address: string; year?: number; exact?: LonLat; names: Set<string> }>();
+  for (const { person: who, event: { address: text, precise, coords, year } } of own) {
     if (!text) continue;
     const id = words(text).join(' ');
     const before = spelled.get(id) ?? { address: text, names: new Set<string>() };
     before.exact ??= precise ? coords : undefined;
+    // Mentions are in date order: the first year is when the address appears.
+    before.year ??= year;
     before.names.add(who.name);
     spelled.set(id, before);
   }
@@ -1117,17 +1134,16 @@ function renderPlace() {
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
     ...personBlock,
-    ...addresses.flatMap(({ address: a, exact, names }) => [
+    ...addresses.flatMap(({ address: a, year, exact, names }) => [
       h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
         href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
       // Outside a journey, say whose address it is.
       person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
-      addressPictures(a, place, exact),
+      addressPictures(a, place, year, exact),
     ]),
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
-    fileButton(`📷 ${t('place.take')}`, 'image/*', add, 'btn', true), ' ',
-    fileButton(t('place.add'), 'image/*', add),
+    fileButton(`📁 ${t('place.add')}`, 'image/*', add, 'btn'),
     h('p', { class: 'muted small' }, t('place.stored')),
   );
   placePanel.append(
@@ -1182,8 +1198,15 @@ function renderHeader() {
     h('div', { class: 'card tools' },
       h('button', { class: folderState === 'locked' || folderState === 'error' ? 'warn' : '', onclick: openFolder },
         `📁 ${t('folder.button')}${folderState === 'ready' ? ' ✓' : folderState === 'none' ? '' : ' ⚠️'}`),
-      h('button', { class: oldPhotos ? 'on' : '', title: t('map.old'), 'aria-label': t('map.old'), 'aria-pressed': String(oldPhotos),
-        onclick: () => { oldPhotos = !oldPhotos; map?.setOld(oldPhotos); renderHeader(); } }, '🕰 1950'),
+      view === 'life' && tree ? h('button', {
+        class: aerial ? 'on' : '', title: t('map.old'), 'aria-label': t('map.old'), 'aria-pressed': String(aerial),
+        onclick: () => {
+          aerial = !aerial;
+          renderHeader();
+          showAerial();
+          if (aerial && moment.at) map?.flyTo(moment.at, true);
+        },
+      }, `🕰 ${t('map.period')}${aerial && shownPeriod ? ` ${shownPeriod.name}` : ''}`) : '',
       h('button', { 'aria-pressed': String(!showLiving), onclick: () => { map?.stop(); showLiving = !showLiving; render(); } },
         showLiving ? `🔓 ${t('living.shown')}` : `🔒 ${t('living.hidden')}`),
       h('details', {},

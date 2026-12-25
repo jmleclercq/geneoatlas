@@ -1,11 +1,11 @@
 import { namedFirst } from '../src/geo';
 import { toGedcomDate, typedDate } from '../src/gedcom';
-import { bearing, localityOf, matchAddress } from '../src/around';
+import { bearing, localityOf, matchAddress, periodsFrom } from '../src/around';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { enrichGedcom } from '../src/export';
 import { decode, parseDate, parseGedcom } from '../src/gedcom';
-import { cleanPlace, guessMode, landmass, pickResult, queriesFor, type LonLat } from '../src/geo';
+import { cleanPlace, pickResult, queriesFor, type LonLat } from '../src/geo';
 import { ancestors, defaultRoot, isLiving, journey } from '../src/model';
 import { suggestPlaces } from '../src/notes';
 
@@ -66,20 +66,7 @@ describe('geo', () => {
   const clisson: LonLat = [-1.282, 47.087];
   const lyon: LonLat = [4.835, 45.758];
 
-  it('guesses the means of transport', () => {
-    expect(guessMode(oran, marseille, 1962)).toBe('boat');
-    expect(guessMode(nantes, clisson, 1961)).toBe('walk');
-    expect(guessMode(nantes, lyon, 1840)).toBe('horse');
-    expect(guessMode(nantes, lyon, 1900)).toBe('train');
-    expect(guessMode(nantes, lyon, 1965)).toBe('car');
-  });
 
-  it('keeps southern Spain and Calais in Europe', () => {
-    expect(landmass([-5.35, 36.14])).toBe('eurasia');
-    expect(landmass([1.85, 50.95])).toBe('eurasia');
-    expect(landmass([1.31, 51.13])).toBe('isles');
-    expect(landmass([3.06, 36.75])).toBe('africa');
-  });
 
   it('cleans place names and prefers the right county', () => {
     expect(cleanPlace('[Le Hameau] - Nantes, Loire-Atlantique, France')).toBe('Nantes, Loire-Atlantique, France');
@@ -214,5 +201,15 @@ describe('search results', () => {
   it('puts the place bearing the typed name before streets named after it', () => {
     const hits = [{ label: 'Rue de la Croisette 62000 Arras' }, { label: 'La Croisette, Cannes, France' }];
     expect(namedFirst('croisette', hits)[0].label).toBe('La Croisette, Cannes, France');
+  });
+});
+
+describe('aerial views', () => {
+  it('never offers a view older than the event', () => {
+    expect(periodsFrom(1942)[0].name).toBe('1950-1965');
+    expect(periodsFrom(1980)[0].name).toBe('1965-1980');
+    expect(periodsFrom(2003).map((p) => p.name)[0]).toBe('2000-2005');
+    expect(periodsFrom(2003).some((p) => p.end < 2003)).toBe(false);
+    expect(periodsFrom(undefined)).toHaveLength(1);
   });
 });

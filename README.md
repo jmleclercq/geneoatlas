@@ -6,11 +6,11 @@ Explore your family tree on a map.
 
 ## Features
 - Import a GEDCOM file and locate its places
-- Animated life journey of each person, on foot, on horseback, by train, car, boat or plane
+- Animated life journey of each person, followed by a little walking character
 - Ancestors coloured by branch
 - Towns where your family was most numerous
 - Addresses found in your notes, for you to confirm
-- Photos of houses and shops, taken or added on the spot
+- Photos of houses and shops that you add
 - Enriched GEDCOM and photos to take back to your genealogy software
 - English, French, Spanish · light, dark and parchment themes
 

@@ -180,28 +180,6 @@ export function distanceKm(a: LonLat, b: LonLat): number {
   return 12742 * Math.asin(Math.sqrt(x));
 }
 
-/** Very coarse land masses, only used to guess whether a trip crossed the sea. */
-export function landmass([lon, lat]: LonLat): string {
-  if (lon < -30) return 'americas';
-  if (lon > 110 && lat < -8) return 'oceania';
-  if (lat >= 38.6 && lat <= 40.2 && lon >= 1.1 && lon <= 4.4) return 'balearics';
-  if (lat >= 41.3 && lat <= 43.05 && lon >= 8.5 && lon <= 9.6) return 'corsica';
-  if (lat >= 49.9 && lat <= 59 && lon >= -10.7 && lon <= 1.8 && !(lat < 51.05 && lon > 1.4)) return 'isles';
-  if (lon > -18 && lon < 35 && (lat < 35.9 || (lat < 37.4 && lon > -1 && lon < 11.5))) return 'africa';
-  return 'eurasia';
-}
-
-export const MODES = { walk: '🚶', horse: '🐎', train: '🚂', car: '🚗', boat: '⛵', plane: '✈️' } as const;
-export type Mode = keyof typeof MODES;
-
-export function guessMode(a: LonLat, b: LonLat, year?: number): Mode {
-  const km = distanceKm(a, b);
-  if (landmass(a) !== landmass(b)) return year && year >= 1970 ? 'plane' : 'boat';
-  if (km < 40) return 'walk';
-  if (!year || year < 1850) return 'horse';
-  return year < 1955 ? 'train' : 'car';
-}
-
 /** A gentle curve between two points. */
 export function arc(a: LonLat, b: LonLat, steps = 100): LonLat[] {
   const c = [(a[0] + b[0]) / 2 - (b[1] - a[1]) * 0.15, (a[1] + b[1]) / 2 + (b[0] - a[0]) * 0.15];

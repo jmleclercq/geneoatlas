@@ -17,9 +17,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-export function fileButton(label: string, accept: string, onFile: (f: File) => void, cls = 'btn alt', camera = false) {
+export function fileButton(label: string, accept: string, onFile: (f: File) => void, cls = 'btn alt') {
   const input = h('input', {
-    type: 'file', accept, hidden: true, capture: camera ? 'environment' : undefined,
+    type: 'file', accept, hidden: true,
     onchange: () => { const f = input.files?.[0]; if (f) onFile(f); input.value = ''; },
   });
   const onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter') input.click(); };

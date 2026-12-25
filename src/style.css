@@ -65,6 +65,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .pin{min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid #fff;display:grid;place-items:center;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0005}
 .bubble{border-radius:50%;background:#4f46e5bb;border:2px solid #fff;color:#fff;display:grid;place-items:center;font-weight:700;cursor:pointer}
 .mover{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px #0008)}
+.mover div div{animation:step .35s ease-in-out infinite alternate}
+@keyframes step{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-5px) rotate(4deg)}}
 #welcome{position:fixed;inset:0;z-index:20;background:#0b0f18cc;display:grid;place-items:center;padding:20px;backdrop-filter:blur(6px);overflow:auto}
 #welcome .card{max-width:460px;width:100%;padding:28px;text-align:center}
 #welcome select{width:auto;float:right;margin:-14px -14px 0 0}

@@ -26,7 +26,7 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 
 ### Parcours de vie
 - Recherche d'une personne, trajet animé et frise chronologique.
-- Trajets en arc avec un moyen de transport choisi selon l'époque, la distance et la mer, modifiable par l'utilisateur. C'est une illustration, pas un fait généalogique.
+- Trajets en arc suivis par un petit personnage. C'est une illustration, pas un fait généalogique.
 - Le trajet suit la naissance, les domiciles datés, le mariage et le décès ; les naissances des enfants sont listées sans déplacer la personne ; les professions n'ont pas de lieu.
 - Domiciles ajoutables partout dans le monde, avec recherche d'adresse ou clic sur la carte.
 
@@ -40,9 +40,9 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 
 ### Lieux et photos
 - Fiche par lieu : personnes, événements, adresse précise (maison, magasin).
-- Ajout de photos, dont prise de vue depuis le téléphone.
+- Ajout des photos par l'utilisateur.
 - Images du GEDCOM (liens et fichiers joints).
-- Sources extérieures mondiales : Wikimedia Commons (autour du lieu et par nom), Google Images, Delcampe, Flickr, Europeana ; vues aériennes anciennes IGN (France), lien vers une vue de rue.
+- Sources extérieures mondiales : Wikimedia Commons (autour du lieu et par nom), Google Images, Delcampe, Flickr, Europeana ; vues aériennes IGN de l'époque de l'événement, à défaut la suivante, jamais une antérieure (France), lien vers une vue de rue.
 
 ### Personnes vivantes
 - Masquées par défaut, avec affichage possible sur demande.

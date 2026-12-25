@@ -6,11 +6,11 @@ Explorez votre généalogie sur une carte.
 
 ## Fonctions
 - Import d'un fichier GEDCOM et localisation des lieux
-- Parcours de vie animé : à pied, à cheval, en train, en voiture, en bateau ou en avion
+- Parcours de vie animé, suivi par un petit personnage
 - Ancêtres colorés par branche
 - Villes où la famille était la plus nombreuse
 - Adresses repérées dans vos notes, à valider
-- Photos des maisons et des magasins, prises ou ajoutées sur place
+- Photos des maisons et des magasins, que vous ajoutez
 - GEDCOM enrichi et photos à réintégrer dans votre logiciel de généalogie
 - Anglais, français, espagnol · thèmes clair, sombre et parchemin
 

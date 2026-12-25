@@ -1,13 +1,10 @@
 import type { FeatureCollection } from 'geojson';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { arc, MODES, type LonLat, type Mode } from './geo';
+import { arc, type LonLat } from './geo';
 
 export interface Line { coords: LonLat[]; color: string }
 export interface Pin { at: LonLat; el: HTMLElement }
-
-const OLD_TILES = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
-  '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1950-1965&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png';
 
 const collection = (lines: Line[]): FeatureCollection => ({
   type: 'FeatureCollection',
@@ -20,7 +17,7 @@ export class MapView {
   private map: maplibregl.Map;
   private markers: maplibregl.Marker[] = [];
   private lines: Line[] = [];
-  private old = false;
+  private old = '';
   private language = 'en';
   private ready = false;
   private stopAnimation = () => {};
@@ -32,22 +29,31 @@ export class MapView {
     });
     this.map.on('click', (e) => onClick([e.lngLat.lng, e.lngLat.lat]));
     this.map.on('load', () => {
-      this.map.addSource('old', { type: 'raster', tileSize: 256, attribution: '© IGN', tiles: [OLD_TILES] });
-      this.map.addLayer({ id: 'old', type: 'raster', source: 'old' });
       this.map.addSource('lines', { type: 'geojson', data: collection(this.lines) });
       this.map.addLayer({
         id: 'lines', type: 'line', source: 'lines', layout: { 'line-cap': 'round' },
         paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [2, 1.5] },
       });
       this.ready = true;
-      this.setOld(this.old);
+      this.setAerial(this.old);
       this.setLanguage(this.language);
     });
   }
 
-  setOld(on: boolean) {
-    this.old = on;
-    if (this.ready) this.map.setLayoutProperty('old', 'visibility', on ? 'visible' : 'none');
+  /** Shows the aerial tiles of a period under the route, or none. */
+  setAerial(tiles: string) {
+    this.old = tiles;
+    if (!this.ready) return;
+    const source = this.map.getSource('old') as maplibregl.RasterTileSource | undefined;
+    if (!tiles) {
+      if (source) { this.map.removeLayer('old'); this.map.removeSource('old'); }
+    } else if (source) {
+      source.setTiles([tiles]);
+    } else {
+      this.map.addSource('old', { type: 'raster', tileSize: 256, attribution: '© IGN', tiles: [tiles] });
+      // Seen from far away the old surveys are only a grey patchwork.
+      this.map.addLayer({ id: 'old', type: 'raster', source: 'old', minzoom: 11 }, 'lines');
+    }
   }
 
   setLanguage(code: string) {
@@ -93,15 +99,16 @@ export class MapView {
   }
 
   /** Moves a traveller along an arc, drawing the trail behind it. */
-  travel(from: LonLat, to: LonLat, mode: Mode, before: Line[], color: string, done: () => void) {
+  travel(from: LonLat, to: LonLat, before: Line[], color: string, done: () => void) {
     this.stop();
     const points = arc(from, to, 200);
     const box = document.createElement('div');
     const icon = box.appendChild(document.createElement('div'));
     box.className = 'mover';
-    icon.textContent = MODES[mode];
-    // Most vehicle emojis face left.
-    if (to[0] > from[0] && mode !== 'plane') icon.style.transform = 'scaleX(-1)';
+    const figure = icon.appendChild(document.createElement('div'));
+    figure.textContent = '🚶';
+    // The character faces left: turn it round when it heads east.
+    if (to[0] > from[0]) icon.style.transform = 'scaleX(-1)';
     const marker = new maplibregl.Marker({ element: box }).setLngLat(from).addTo(this.map);
     const start = performance.now();
     let timer = 0;

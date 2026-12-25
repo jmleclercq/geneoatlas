@@ -6,11 +6,11 @@ Explore su árbol genealógico en un mapa.
 
 ## Funciones
 - Importación de un archivo GEDCOM y localización de sus lugares
-- Recorrido vital animado: a pie, a caballo, en tren, en coche, en barco o en avión
+- Recorrido vital animado, seguido por un pequeño personaje
 - Antepasados coloreados por rama
 - Ciudades donde la familia fue más numerosa
 - Direcciones detectadas en sus notas, para confirmar
-- Fotos de casas y tiendas, hechas o añadidas en el lugar
+- Fotos de casas y tiendas que usted añade
 - GEDCOM enriquecido y fotos para llevar a su programa de genealogía
 - Inglés, francés, español · temas claro, oscuro y pergamino
 

@@ -1,5 +1,5 @@
 /** Everything the user adds stays in IndexedDB, on this device only. */
-import type { GeoEntry, Mode } from './geo';
+import type { GeoEntry } from './geo';
 
 export interface Photo {
   id?: number;
@@ -38,14 +38,13 @@ export interface Settings {
   root?: string;
   geo: Record<string, GeoEntry>;
   addresses: Record<string, string>;
-  modes: Record<string, Mode>;
   /** Keyed by "id|name" so that another file cannot inherit them by accident. */
   added: Record<string, Added[]>;
   dismissed: string[];
   edits: Record<string, Edit>;
 }
 
-export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, modes: {}, added: {}, dismissed: [], edits: {} });
+export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, added: {}, dismissed: [], edits: {} });
 
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {

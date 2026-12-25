@@ -63,11 +63,41 @@ const box = ([lon, lat]: LonLat, halfWidth: number, halfHeight: number) => {
   return [lon - dx, lat - dy, lon + dx, lat + dy].join(',');
 };
 
-/** IGN aerial picture centred on a point (France). */
-export function aerialUrl(at: LonLat, old: boolean) {
-  const layer = `ORTHOIMAGERY.ORTHOPHOTOS${old ? '.1950-1965' : ''}`;
-  return 'https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=normal&CRS=CRS:84' +
-    `&LAYERS=${layer}&BBOX=${box(at, 50, 35)}&WIDTH=480&HEIGHT=336&FORMAT=image/png`;
+export interface Period { end: number; layer: string; name: string }
+
+/** IGN aerial coverage of France, oldest first. Nothing exists before 1950. */
+export const PERIODS: Period[] = [
+  { end: 1965, layer: '.1950-1965', name: '1950-1965' },
+  { end: 1980, layer: '.1965-1980', name: '1965-1980' },
+  { end: 1995, layer: '.1980-1995', name: '1980-1995' },
+  { end: 2005, layer: '2000-2005', name: '2000-2005' },
+  { end: 2010, layer: '2006-2010', name: '2006-2010' },
+  { end: 2015, layer: '2011-2015', name: '2011-2015' },
+  { end: 2020, layer: '2016-2020', name: '2016-2020' },
+  { end: 2023, layer: '2021-2023', name: '2021-2023' },
+  { end: Infinity, layer: '', name: '2024+' },
+];
+
+/** The period of an event, then the later ones: a view taken before the event would be misleading. */
+export const periodsFrom = (year?: number) => (year ? PERIODS.filter((p) => year <= p.end) : PERIODS.slice(-1));
+
+const wms = (period: Period, crs: string, bbox: string, width: number, height: number) =>
+  'https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&FORMAT=image/png' +
+  `&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS${period.layer}&CRS=${crs}&BBOX=${bbox}&WIDTH=${width}&HEIGHT=${height}`;
+
+/** Map tiles of a period. */
+export const aerialTiles = (period: Period) => wms(period, 'EPSG:3857', '{bbox-epsg-3857}', 256, 256);
+
+/** First aerial picture, from the event's period on, that really shows the spot (France). */
+export async function findAerial(at: LonLat, year?: number) {
+  for (const period of periodsFrom(year)) {
+    const res = await fetch(wms(period, 'CRS:84', box(at, 50, 35), 480, 336));
+    if (!res.ok) continue;
+    const picture = await res.blob();
+    // Where a survey has no coverage the service answers with an almost empty image.
+    if (picture.type === 'image/png' && picture.size > 2000) return { period, url: URL.createObjectURL(picture) };
+  }
+  return undefined;
 }
 
 /** Compass direction from one point to another, in degrees. */
