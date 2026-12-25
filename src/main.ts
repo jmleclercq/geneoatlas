@@ -1,7 +1,7 @@
 import './style.css';
-import { zipSync, strToU8 } from 'fflate';
+import { zipSync } from 'fflate';
 import { buildBackup, download, importBackup } from './backup';
-import { csv, enrichGedcom, slug, type WorkFile } from './export';
+import { BACKUP, DATA, slug, type WorkFile } from './export';
 import { browserTarget, serverStatus, serverTarget, setServerFolder, type ServerStatus, type Target } from './folder';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
@@ -272,40 +272,17 @@ async function workFiles(): Promise<WorkFile[]> {
     keyOf: (id) => keys.get(id)!,
     photos: named,
   });
-  const list = csv([
-    ['file', 'place', 'address', 'caption', 'person'],
-    ...named.map((p) => [p.file, p.place, settings.addresses[p.place] ?? '', p.caption, p.person?.split('|')[1] ?? '']),
-  ]);
   return [
     { path: 'geneoatlas-notes.md', blob: new Blob(['\uFEFF', notes]) },
-    { path: 'photos.csv', blob: new Blob(['\uFEFF', list]) },
+    { path: 'geneoatlas-README.txt', blob: new Blob(['\uFEFF', t('export.readme')]) },
     ...named.map((p) => ({ path: p.file, blob: p.blob })),
-    { path: 'geneoatlas-backup.json', blob: await buildBackup(settings) },
+    { path: BACKUP, blob: await buildBackup(settings) },
   ];
-}
-
-/** The rewritten GEDCOM is only made on request: software may merge it badly. */
-async function exportGedcom() {
-  // ANSEL accents cannot be read yet: re-exporting such a file would damage them.
-  if (/^1 CHAR ANSEL/m.test(settings.gedcom ?? '')) { alert(t('export.ansel')); return; }
-  if (!confirm(t('export.gedcomWarning'))) return;
-  const photosByOwner = (await allPhotos()).map((p) => ({ ...p, file: photoFile(p) }));
-  const coords = placeCoords();
-  const keys = ownerKeys();
-  const gedcom = enrichGedcom(settings.gedcom!, {
-    edits: (id, i) => settings.edits[`${keys.get(id)}#${i}`],
-    added: (id) => settings.added[keys.get(id)!] ?? [],
-    media: (id) => photosByOwner.filter((p) => p.person === keys.get(id)).map((p) => ({ file: p.file, title: p.caption })),
-    // Only positions that are sure go into the file.
-    coords: (place) => (['ok', 'manual'].includes(settings.geo[place]?.status ?? '') ? coords.get(place) : undefined),
-  });
-  download(new Blob([gedcom]), 'geneoatlas.ged');
 }
 
 async function exportZip() {
   const entries: Record<string, Uint8Array> = {};
   for (const f of await workFiles()) entries[f.path] = new Uint8Array(await f.blob.arrayBuffer());
-  entries['README.txt'] = strToU8(t('export.readme'));
   download(new Blob([zipSync(entries, { level: 0 }) as BlobPart], { type: 'application/zip' }),
     `geneoatlas-${new Date().toISOString().slice(0, 10)}.zip`);
 }
@@ -347,7 +324,7 @@ async function connect(next: Target) {
       // If it cannot be read, leave the folder untouched.
       if (!(await restore(new File([previous], 'backup.json'), false))) return false;
     } else if (!tree || settings.demo || !confirm(t('folder.overwrite'))) return false;
-    await next.write([{ path: 'geneoatlas-backup.previous.json', blob: previous }]);
+    await next.write([{ path: `${DATA}/geneoatlas-backup.previous.json`, blob: previous }]);
   }
   target = next;
   folderState = 'ready';
@@ -426,8 +403,7 @@ function renderFolder() {
   }
   parts.push(
     h('p', { class: 'muted small' }, t('folder.content')),
-    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '',
-    tree && !settings.demo ? h('button', { class: 'btn alt wide', onclick: exportGedcom }, t('menu.gedcom')) : '');
+    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '');
   folderDialog.replaceChildren(...parts);
 }
 

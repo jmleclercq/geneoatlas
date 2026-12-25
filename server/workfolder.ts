@@ -3,15 +3,17 @@
  * `npm run preview`. Only pages opened on this computer may use it.
  */
 import { createReadStream, createWriteStream } from 'node:fs';
-import { copyFile, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, realpath, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Plugin } from 'vite';
 
-const BACKUP = 'geneoatlas-backup.json';
-const FILES = /^(geneoatlas-notes\.md|photos\.csv|geneoatlas-backup(\.previous)?\.json|media\/[\p{L}\p{N}_-]+\.[a-z0-9]{2,5})$/u;
+const DATA = 'geneoatlas-data';
+const BACKUP = `${DATA}/geneoatlas-backup.json`;
+const OLD_BACKUP = 'geneoatlas-backup.json';
+const FILES = /^(geneoatlas-notes\.md|geneoatlas-README\.txt|geneoatlas-data\/geneoatlas-backup(\.previous)?\.json|media\/[\p{L}\p{N}_-]+\.[a-z0-9]{2,5})$/u;
 
 export const isAllowedFile = (name: string) => FILES.test(name);
 
@@ -46,6 +48,22 @@ export function isLocalRequest(req: IncomingMessage): boolean {
     req.headers['x-geneoatlas'] === '1';
 }
 
+/**
+ * Earlier versions wrote everything at the top of the folder. Their files are moved, never deleted:
+ * backups beside the new one, the files no longer made into "old".
+ */
+async function tidy(folder: string) {
+  const names = await readdir(folder);
+  if (!names.includes(OLD_BACKUP)) return;
+  await mkdir(join(folder, DATA, 'old'), { recursive: true });
+  for (const name of names) {
+    const backup = /^geneoatlas-backup(\.[\w-]+)?\.json$/.test(name);
+    if (backup || name === 'geneoatlas.ged' || name === 'photos.csv') {
+      await rename(join(folder, name), join(folder, DATA, backup ? '' : 'old', name));
+    }
+  }
+}
+
 export interface Options { config: string; home?: string; project?: string }
 
 export function workFolderHandler({ config, home = homedir(), project = process.cwd() }: Options) {
@@ -69,8 +87,11 @@ export function workFolderHandler({ config, home = homedir(), project = process.
     try {
       const folder = await current();
       const exists = (path: string) => stat(path).then((s) => s, () => undefined);
+      const backupIn = async (path: string) =>
+        (await exists(join(path, BACKUP))) ? join(path, BACKUP)
+          : (await exists(join(path, OLD_BACKUP))) ? join(path, OLD_BACKUP) : undefined;
       const status = async (path: string | null) =>
-        ({ path, hasBackup: !!path && !!(await exists(join(path, BACKUP))), suggestion: join(home, 'Documents', 'GeneoAtlas') });
+        ({ path, hasBackup: !!path && !!(await backupIn(path)), suggestion: join(home, 'Documents', 'GeneoAtlas') });
 
       if (action === 'GET /') return reply(200, await status(folder));
       if (action === 'PUT /config') {
@@ -82,19 +103,25 @@ export function workFolderHandler({ config, home = homedir(), project = process.
       }
       if (!folder) return reply(409);
       if (action === 'GET /backup') {
-        const path = join(folder, BACKUP);
-        if (!(await exists(path))) return reply(404);
+        const path = await backupIn(folder);
+        if (!path) return reply(404);
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return await pipeline(createReadStream(path), res);
       }
       const name = url.searchParams.get('name') ?? '';
       if (action === 'PUT /file' && isAllowedFile(name)) {
+        // A link must not turn the data folder into a way out.
+        if (name.startsWith(`${DATA}/`)) {
+          await mkdir(join(folder, DATA), { recursive: true });
+          if (!inside(folder, await realpath(join(folder, DATA)))) return reply(403);
+          await tidy(folder);
+        }
         const path = join(folder, name);
         await mkdir(dirname(path), { recursive: true });
         if (!inside(folder, join(await realpath(dirname(path)), basename(path))) ) return reply(403);
         // Once a day, keep the backup as it was before being replaced.
         if (name === BACKUP && (await exists(path))) {
-          const dated = join(folder, `geneoatlas-backup.${new Date().toISOString().slice(0, 10)}.json`);
+          const dated = join(folder, DATA, `geneoatlas-backup.${new Date().toISOString().slice(0, 10)}.json`);
           if (!(await exists(dated))) await copyFile(path, dated);
         }
         // Write aside then rename, so that an interruption cannot leave half a file.

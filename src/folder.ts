@@ -1,8 +1,7 @@
 /** The work folder: written by the local server (any browser) or by the browser itself (Chrome, Edge). */
-import { writeFolder, type WorkFile } from './export';
+import { BACKUP, OLD_BACKUP, writeFolder, type WorkFile } from './export';
 
 const HEADERS = { 'x-geneoatlas': '1' };
-const BACKUP = 'geneoatlas-backup.json';
 
 export interface ServerStatus { path: string | null; hasBackup: boolean; suggestion: string }
 
@@ -50,5 +49,13 @@ export function serverTarget(path: string): Target {
 export const browserTarget = (handle: FileSystemDirectoryHandle): Target => ({
   name: handle.name,
   write: (files) => writeFolder(handle, files),
-  readBackup: () => handle.getFileHandle(BACKUP).then((f) => f.getFile()).catch(() => undefined),
+  readBackup: async () => {
+    const file = async (path: string) => {
+      const parts = path.split('/');
+      let dir = handle;
+      for (const name of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(name);
+      return (await dir.getFileHandle(parts.at(-1)!)).getFile();
+    };
+    return file(BACKUP).catch(() => file(OLD_BACKUP)).catch(() => undefined);
+  },
 });

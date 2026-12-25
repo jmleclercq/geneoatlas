@@ -19,7 +19,7 @@ Il n'y a pas de serveur d'application : le seul code serveur est une aide facult
 | `src/store.ts` | Stockage du navigateur (IndexedDB) |
 | `src/backup.ts` | Fichier de sauvegarde et restauration |
 | `src/report.ts` | Liste des modifications à reporter dans le logiciel |
-| `src/export.ts` | GEDCOM réécrit (à la demande), liste des photos, écriture du dossier |
+| `src/export.ts` | Noms et écriture des fichiers du dossier de travail |
 | `src/folder.ts`, `server/workfolder.ts` | Dossier de travail |
 | `src/i18n.ts`, `src/theme.ts` | Langues et thèmes, un fichier JSON chacun |
 | `src/dom.ts` | Construction des éléments |
@@ -35,8 +35,10 @@ Le texte du GEDCOM est conservé tel qu'importé et relu après chaque changemen
 - `geo` : positions déjà trouvées pour les noms de lieux ;
 - les photos, dans leur propre réserve.
 
-Le dossier de travail reçoit tout cela sous forme de liste (`geneoatlas-notes.md`) ; le GEDCOM réécrit le fusionne
-dans une copie des lignes d'origine, à la demande seulement, car un logiciel peut créer des doublons à l'import.
+Le dossier de travail reçoit tout cela sous forme de liste (`geneoatlas-notes.md`). Aucun GEDCOM n'est écrit : un
+logiciel peut dupliquer ou abîmer des données en important un fichier réécrit. Le dossier contient cette liste,
+`media/`, un court mode d'emploi et `geneoatlas-data/` (sauvegarde, copies du jour) ; les fichiers laissés par les
+versions précédentes y sont déplacés.
 
 Quand un événement a une adresse mais pas de lieu, la commune est tirée de l'adresse.
 

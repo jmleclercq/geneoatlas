@@ -5,7 +5,6 @@ import { toGedcomDate, typedDate } from '../src/gedcom';
 import { bearing, localityOf, matchAddress, showsFront } from '../src/around';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { enrichGedcom } from '../src/export';
 import { decode, parseDate, parseGedcom } from '../src/gedcom';
 import { cleanPlace, pickResult, queriesFor, type LonLat } from '../src/geo';
 import { ancestors, defaultRoot, isLiving, journey } from '../src/model';
@@ -116,32 +115,6 @@ describe('notes', () => {
     const p = t.people.get('@I1@')!;
     expect(p.notes).toEqual(['Shared\ntext']);
     expect(p.events[0].notes).toBe('Born\nat home');
-  });
-});
-
-describe('enriched export', () => {
-  const original = '0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME A /B/\n1 OCCU Baker\n1 BIRT\n2 DATE 1900\n2 PLAC Nantes\n1 _CUSTOM kept\n0 TRLR\n';
-  const nothing = { edits: () => undefined, added: () => [], media: () => [], coords: () => undefined };
-
-  it('leaves the file alone when there is nothing to add', () => {
-    expect(enrichGedcom(original, nothing)).toBe(original.replace('ANSI', 'UTF-8').replace(/\n/g, '\r\n'));
-  });
-
-  it('adds corrections, residences, coordinates and photos that can be read back', () => {
-    const out = enrichGedcom(original, {
-      edits: () => ({ place: 'Lyon', address: '4 rue Neuve' }),
-      added: (id) => (id === '@I1@' ? [{ type: 'residence', place: 'Paris', year: 1930, note: 'x'.repeat(450) }] : []),
-      media: () => [{ file: 'media/house-1.jpg', title: 'House' }],
-      coords: (place) => (place === 'Lyon' ? [4.8, 45.7] : undefined),
-    });
-    const person = parseGedcom(out).people.get('@I1@')!;
-    // An occupation never receives a place.
-    expect(person.events[0]).toMatchObject({ type: 'occupation', detail: 'Baker', place: undefined });
-    expect(person.events[1]).toMatchObject({ type: 'birth', place: 'Lyon', address: '4 rue Neuve', coords: [4.8, 45.7] });
-    expect(person.events[2]).toMatchObject({ type: 'residence', place: 'Paris', year: 1930, notes: 'x'.repeat(450) });
-    expect(person.media).toEqual(['media/house-1.jpg']);
-    expect(out).toContain('1 _CUSTOM kept');
-    expect(out.split('\r\n').every((line) => line.length <= 255)).toBe(true);
   });
 });
 

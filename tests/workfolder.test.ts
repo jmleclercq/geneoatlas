@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer, request, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,8 +34,8 @@ const call = (method: string, path: string, body = '', headers: Record<string, s
 
 describe('work folder', () => {
   it('only accepts its own file names', () => {
-    expect(['geneoatlas-notes.md', 'photos.csv', 'media/lyon-a1.jpg'].every(isAllowedFile)).toBe(true);
-    expect(['../x', 'media/../x.jpg', '/etc/passwd', 'media/a/b.jpg', 'other.txt'].some(isAllowedFile)).toBe(false);
+    expect(['geneoatlas-notes.md', 'geneoatlas-README.txt', 'media/lyon-a1.jpg'].every(isAllowedFile)).toBe(true);
+    expect(['../x', 'geneoatlas.ged', 'geneoatlas-backup.json', 'geneoatlas-data/../x', 'media/../x.jpg', '/etc/passwd', 'media/a/b.jpg', 'other.txt'].some(isAllowedFile)).toBe(false);
   });
 
   it('only accepts visible folders of the home, outside the project', async () => {
@@ -50,12 +50,27 @@ describe('work folder', () => {
   it('writes files and keeps the previous backup', async () => {
     expect((await call('PUT', '/config', JSON.stringify({ path: '~/work' }))).status).toBe(200);
     for (const content of ['first', 'second']) {
-      expect((await call('PUT', '/file?name=geneoatlas-backup.json', content)).status).toBe(200);
+      expect((await call('PUT', '/file?name=geneoatlas-data/geneoatlas-backup.json', content)).status).toBe(200);
     }
     expect((await call('GET', '/backup')).body).toBe('second');
     const day = new Date().toISOString().slice(0, 10);
-    expect(await readFile(join(home, 'work', `geneoatlas-backup.${day}.json`), 'utf8')).toBe('first');
+    expect(await readFile(join(home, 'work', 'geneoatlas-data', `geneoatlas-backup.${day}.json`), 'utf8')).toBe('first');
     expect((await call('PUT', '/file?name=../out.ged', 'x')).status).toBe(404);
+  });
+
+  it('moves the files of an earlier version aside without losing them', async () => {
+    const old = join(home, 'earlier');
+    await mkdir(old);
+    for (const name of ['geneoatlas-backup.json', 'geneoatlas-backup.2026-01-01.json', 'geneoatlas.ged', 'photos.csv', 'mine.txt']) {
+      await writeFile(join(old, name), name);
+    }
+    expect((await call('PUT', '/config', JSON.stringify({ path: '~/earlier' }))).body).toContain('"hasBackup":true');
+    expect((await call('GET', '/backup')).body).toBe('geneoatlas-backup.json');
+    await call('PUT', '/file?name=geneoatlas-data/geneoatlas-backup.json', 'new');
+    expect((await readdir(old)).sort()).toEqual(['geneoatlas-data', 'mine.txt']);
+    expect((await readdir(join(old, 'geneoatlas-data', 'old'))).sort()).toEqual(['geneoatlas.ged', 'photos.csv']);
+    expect(await readFile(join(old, 'geneoatlas-data', 'geneoatlas-backup.2026-01-01.json'), 'utf8')).toContain('2026-01-01');
+    expect((await call('GET', '/backup')).body).toBe('new');
   });
 
   it('refuses other sites and other hosts', async () => {

@@ -93,8 +93,6 @@ function notesOf(n: Node, shared: Map<string | undefined, Node>): string[] {
     .filter((note) => note && !/^@[^@]+@$/.test(note));
 }
 
-export const isEventTag = (tag: string | undefined) => !!tag && tag in EVENT_TAGS;
-
 /**
  * Software writes addresses as free lines, as structured fields, or both, sometimes without any place:
  * the town is then taken from the address so that the event can still be mapped.
