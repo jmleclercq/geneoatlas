@@ -42,7 +42,7 @@ Bulles proportionnelles et classement, jusqu'à une année choisie, chaque perso
 - Le panneau s'ouvre dès qu'une personne est choisie. Sur un parcours, il ne montre que ses adresses et ses photos ; ailleurs, chaque adresse indique à qui elle appartient.
 - Une image actuelle de chaque adresse : la façade quand une photo de rue la montre, sinon la vue aérienne (France). Pas de cartes anciennes dans cette version.
 - Une adresse n'est retenue que si la rue et la commune concordent ; sinon elle est signalée introuvable.
-- Les photos sont chargées par l'utilisateur (pas de prise de vue dans l'application). La vue d'une adresse s'enregistre d'un clic : elle rejoint les photos et le dossier de travail, garde son crédit, et ne peut pas être enregistrée deux fois.
+- Les photos sont chargées par l'utilisateur (pas de prise de vue dans l'application). La vue d'une adresse s'enregistre d'un clic : elle rejoint les photos et le dossier de travail, garde son crédit, et ne peut pas être enregistrée deux fois. Une fois enregistrée, elle n’est affichée qu’une fois, parmi les photos de l’adresse ; la mention grisée reste.
 - Images liées dans le GEDCOM, Wikimedia Commons (autour du lieu et par nom de ville), liens vers Google Images, Delcampe, Flickr, Europeana et une vue de rue.
 
 ### Personnes vivantes

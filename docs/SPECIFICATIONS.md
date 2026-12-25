@@ -41,7 +41,7 @@ Proportional bubbles and ranking, up to a chosen year, each person counted once 
 - The panel opens as soon as a person is chosen. On a journey it only shows that person’s addresses and photos; elsewhere, each address is listed with the people it belongs to.
 - One picture of each address as it is today: the front of the house when a street photo shows it, else an aerial view (France). No historical maps in this version.
 - An address is only matched when both street and town agree; anything else is reported as not found.
-- Photos are loaded by the user (no capture button). The view of an address can be saved in one click: it joins the photos and the work folder, keeps its credit, and cannot be saved twice.
+- Photos are loaded by the user (no capture button). The view of an address can be saved in one click: it joins the photos and the work folder, keeps its credit, and cannot be saved twice. Once saved, it is shown only once, among the photos of the address; the greyed mention stays.
 - Pictures linked in the GEDCOM, Wikimedia Commons (around the place, and by town name), links to Google Images, Delcampe, Flickr, Europeana and a street view.
 
 ### Living people

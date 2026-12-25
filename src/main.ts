@@ -1147,6 +1147,8 @@ function markSaved(root: HTMLElement) {
   for (const button of root.querySelectorAll<HTMLButtonElement>('button.keep')) {
     const saved = photos.some((p) => p.uid === button.dataset.view);
     button.disabled = saved;
+    // Once kept, the view is shown among the photos of the address: not a second time here.
+    button.closest('figure')?.classList.toggle('saved', saved);
     button.textContent = saved
       ? `✓ ${t(inFolder ? 'view.saved' : 'view.savedBrowser')}`
       : `💾 ${t('view.save')}`;
