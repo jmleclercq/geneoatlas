@@ -7,13 +7,17 @@ const toDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
-export async function exportBackup(settings: Settings) {
+export async function buildBackup(settings: Settings): Promise<Blob> {
   const photos = await Promise.all(
-    (await allPhotos()).map(async (p) => ({ place: p.place, caption: p.caption, data: await toDataUrl(p.blob) })),
+    (await allPhotos()).map(async ({ blob, id: _, ...rest }) => ({ ...rest, data: await toDataUrl(blob) })),
   );
+  return new Blob([JSON.stringify({ app: 'geneoatlas', version: 1, settings, photos })], { type: 'application/json' });
+}
+
+export function download(blob: Blob, name: string) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'geneoatlas', version: 1, settings, photos })]));
-  a.download = `geneoatlas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
@@ -23,9 +27,13 @@ export async function importBackup(file: File): Promise<Settings> {
   const data = JSON.parse(await file.text());
   if (data.app !== 'geneoatlas' || !data.settings || !Array.isArray(data.photos)) throw new Error('bad backup');
   const photos = await Promise.all(
-    data.photos.map(async (p: { place: string; caption: string; data: string }) => {
+    data.photos.map(async (p: { place: string; caption: string; uid?: string; person?: string; data: string }) => {
       if (!p.data.startsWith('data:image/')) throw new Error('bad photo');
-      return { place: String(p.place), caption: String(p.caption ?? ''), blob: await (await fetch(p.data)).blob() };
+      return {
+        place: String(p.place), caption: String(p.caption ?? ''),
+        uid: p.uid && String(p.uid), person: p.person && String(p.person),
+        blob: await (await fetch(p.data)).blob(),
+      };
     }),
   );
   const settings: Settings = { ...emptySettings(), ...data.settings };

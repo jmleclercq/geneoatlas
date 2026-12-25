@@ -75,6 +75,8 @@ function notesOf(n: Node, shared: Map<string | undefined, Node>): string[] {
     .filter((note) => note && !/^@[^@]+@$/.test(note));
 }
 
+export const isEventTag = (tag: string | undefined) => !!tag && tag in EVENT_TAGS;
+
 function toEvent(n: Node, shared: Map<string | undefined, Node>): LifeEvent {
   const plac = child(n, 'PLAC');
   const map = child(plac, 'MAP');

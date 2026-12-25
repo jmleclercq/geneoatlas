@@ -11,6 +11,7 @@ Explore su árbol genealógico en un mapa.
 - Ciudades donde la familia fue más numerosa
 - Direcciones detectadas en sus notas, para confirmar
 - Fotos de casas y tiendas, hechas o añadidas en el lugar
+- GEDCOM enriquecido y fotos para llevar a su programa de genealogía
 - Inglés, francés, español · temas claro, oscuro y pergamino
 
 ## Privacidad

@@ -1,5 +1,7 @@
 import './style.css';
-import { exportBackup, importBackup } from './backup';
+import { zipSync, strToU8 } from 'fflate';
+import { buildBackup, download, importBackup } from './backup';
+import { csv, enrichGedcom, slug, writeFolder, type WorkFile } from './export';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, type LonLat, type Mode } from './geo';
@@ -7,9 +9,9 @@ import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
 import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf } from './model';
-import { allPhotos, deletePhoto, emptySettings, loadSettings, putPhoto, saveSettings, shrink, type Photo, type Settings } from './store';
+import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
-import type { LifeEvent, Person, Tree } from './types';
+import type { Family, LifeEvent, Person, Tree } from './types';
 
 type View = 'life' | 'lineage' | 'towns' | 'places';
 
@@ -36,6 +38,10 @@ let message = '';
 /** Where to return after jumping to a person from somewhere else. */
 let back: { view: View; place?: string } | undefined;
 let shown = '';
+/** Event being corrected. */
+let editing: string | undefined;
+let folder: FileSystemDirectoryHandle | undefined;
+let folderState: 'none' | 'ready' | 'locked' | 'error' = 'none';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const mapBox = h('div', { id: 'map' });
@@ -48,7 +54,10 @@ let map: MapView | undefined;
 
 /* ---------- data helpers ---------- */
 
-const save = () => saveSettings(settings);
+const save = async () => {
+  await saveSettings(settings);
+  syncSoon();
+};
 
 /** Not awaited: some browsers (Firefox) ask the user and only answer once they have. */
 const keepStorage = () => { navigator.storage?.persist?.().catch(() => {}); };
@@ -84,9 +93,22 @@ const townName = (place: string) => place.split(',')[0].trim() || place;
 
 const keyOf = (p: Person) => `${p.id}|${p.name}`;
 
-function applyAdditions() {
-  for (const person of tree!.people.values()) {
-    person.events = person.events.filter((e) => e.added === undefined);
+const familyKey = (f: Family) => `${f.id}|${f.husband ?? ''}|${f.wife ?? ''}`;
+
+/** Reads the file again, then applies the user's corrections and additions. */
+function rebuild() {
+  const parsed = parseGedcom(settings.gedcom!);
+  tree = parsed;
+  const correct = (key: string, events: LifeEvent[]) => events.forEach((e, i) => {
+    e.ref = `${key}#${i}`;
+    const edit = settings.edits[e.ref];
+    if (!edit) return;
+    if (edit.place && edit.place !== e.place) { e.place = edit.place; e.coords = undefined; }
+    if (edit.address) e.address = edit.address;
+  });
+  for (const family of parsed.families.values()) correct(familyKey(family), family.events);
+  for (const person of parsed.people.values()) {
+    correct(keyOf(person), person.events);
     settings.added[keyOf(person)]?.forEach((a, i) => {
       const birth = a.type === 'birth' ? person.events.find((e) => e.type === 'birth') : undefined;
       if (birth) {
@@ -100,6 +122,149 @@ function applyAdditions() {
       });
     });
   }
+}
+
+function changed() {
+  rebuild();
+  save();
+  render();
+}
+
+function editForm(e: LifeEvent) {
+  const place = h('input', { type: 'text', list: 'known-places', value: e.place ?? '' });
+  const address = h('input', { type: 'text', value: e.address ?? '' });
+  const close = () => { editing = undefined; renderSide(false); };
+  return h('div', { class: 'suggestion' },
+    h('datalist', { id: 'known-places' }, [...placeCoords().keys()].sort().map((x) => h('option', { value: x }))),
+    h('label', { class: 'field' }, t('notes.town'), place),
+    h('label', { class: 'field' }, t('notes.address'), address),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', onclick: () => {
+        settings.edits[e.ref!] = { place: place.value.trim() || undefined, address: address.value.trim() || undefined };
+        editing = undefined;
+        changed();
+      } }, t('edit.save')),
+      h('button', { class: 'btn alt', onclick: close }, t('action.close')),
+      settings.edits[e.ref!] ? h('button', { class: 'btn alt', onclick: () => {
+        delete settings.edits[e.ref!];
+        editing = undefined;
+        changed();
+      } }, t('edit.reset')) : ''));
+}
+
+/** ✏️ on any event of the file, ✓ to confirm a probable place so that it gets exported. */
+function editButtons(e: LifeEvent) {
+  if (!e.ref || e.type === 'childBirth') return [];
+  return [
+    e.placeDeduced && h('button', { class: 'mode', title: t('edit.confirm'), 'aria-label': t('edit.confirm'), onclick: () => {
+      settings.edits[e.ref!] = { ...settings.edits[e.ref!], place: e.place };
+      changed();
+    } }, '✓'),
+    h('button', { class: 'mode', title: t('edit.title'), 'aria-label': t('edit.title'), onclick: () => { editing = e.ref; renderSide(false); } }, '✏️'),
+  ];
+}
+
+/* ---------- work folder and export ---------- */
+
+async function workFiles(): Promise<WorkFile[]> {
+  const stored = await allPhotos();
+  const coords = placeCoords();
+  const named = stored.map((p) => ({
+    ...p,
+    file: `media/${slug(townName(p.place))}-${p.uid ?? p.id}.${p.blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg'}`,
+  }));
+  const keys = new Map<string, string>([
+    ...[...tree!.people.values()].map((p) => [p.id, keyOf(p)] as [string, string]),
+    ...[...tree!.families.values()].map((f) => [f.id, familyKey(f)] as [string, string]),
+  ]);
+  const gedcom = enrichGedcom(settings.gedcom!, {
+    edits: (id, i) => settings.edits[`${keys.get(id)}#${i}`],
+    added: (id) => settings.added[keys.get(id)!] ?? [],
+    media: (id) => named.filter((p) => p.person === keys.get(id)).map((p) => ({ file: p.file, title: p.caption })),
+    // Only positions that are sure go into the file.
+    coords: (place) => (['ok', 'manual'].includes(settings.geo[place]?.status ?? '') ? coords.get(place) : undefined),
+  });
+  const list = csv([
+    ['file', 'place', 'address', 'caption', 'person'],
+    ...named.map((p) => [p.file, p.place, settings.addresses[p.place] ?? '', p.caption, p.person?.split('|')[1] ?? '']),
+  ]);
+  return [
+    { path: 'geneoatlas.ged', blob: new Blob([gedcom]) },
+    { path: 'photos.csv', blob: new Blob(['\uFEFF', list]) },
+    ...named.map((p) => ({ path: p.file, blob: p.blob })),
+    { path: 'geneoatlas-backup.json', blob: await buildBackup(settings) },
+  ];
+}
+
+/** ANSEL accents cannot be read yet: re-exporting such a file would damage them. */
+const canExport = () => {
+  if (!/^1 CHAR ANSEL/m.test(settings.gedcom ?? '')) return true;
+  alert(t('export.ansel'));
+  return false;
+};
+
+async function exportZip() {
+  if (!canExport()) return;
+  const entries: Record<string, Uint8Array> = {};
+  for (const f of await workFiles()) entries[f.path] = new Uint8Array(await f.blob.arrayBuffer());
+  entries['README.txt'] = strToU8(t('export.readme'));
+  download(new Blob([zipSync(entries, { level: 0 }) as BlobPart], { type: 'application/zip' }),
+    `geneoatlas-${new Date().toISOString().slice(0, 10)}.zip`);
+}
+
+let syncTimer = 0;
+let writing = Promise.resolve();
+
+function syncSoon() {
+  if (!folder || folderState === 'locked' || !tree) return;
+  clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(() => {
+    writing = writing.then(async () => {
+      try {
+        await writeFolder(folder!, await workFiles());
+        folderState = 'ready';
+      } catch {
+        folderState = 'error';
+      }
+      renderHeader();
+    });
+  }, 800);
+}
+
+type Picker = (options: { mode: 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
+type Permitted = FileSystemDirectoryHandle & {
+  queryPermission?: (o: { mode: 'readwrite' }) => Promise<PermissionState>;
+  requestPermission?: (o: { mode: 'readwrite' }) => Promise<PermissionState>;
+};
+const picker = (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker;
+
+async function chooseFolder() {
+  let chosen: FileSystemDirectoryHandle;
+  try {
+    chosen = await picker!({ mode: 'readwrite' });
+  } catch {
+    return; // cancelled
+  }
+  // Never overwrite an earlier work folder without asking, and keep a copy of it.
+  const previous = await chosen.getFileHandle('geneoatlas-backup.json').then((f) => f.getFile()).catch(() => undefined);
+  if (previous) {
+    if (confirm(t('folder.load'))) await restore(new File([previous], previous.name), false);
+    else if (!confirm(t('folder.overwrite'))) return;
+    await writeFolder(chosen, [{ path: 'geneoatlas-backup.previous.json', blob: previous }]);
+  }
+  folder = chosen;
+  folderState = 'ready';
+  await saveFolder(chosen);
+  syncSoon();
+  render();
+}
+
+/** Browsers ask again for the permission after a restart, on a click. */
+async function reconnectFolder() {
+  if ((await (folder as Permitted).requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
+  folderState = 'ready';
+  syncSoon();
+  renderHeader();
 }
 
 /** Every note about a person, with the year of the event it is attached to. */
@@ -149,9 +314,7 @@ function suggestionCard(person: Person, s: Suggestion) {
           type: s.kind, place, address: address.input.value.trim() || undefined,
           year: Number(year.input.value) || undefined, note: s.sentence,
         });
-        applyAdditions();
-        save();
-        render();
+        changed();
       } }, t('notes.add')),
       h('button', { class: 'btn alt', onclick: () => {
         settings.dismissed.push(suggestionId(person, s));
@@ -183,15 +346,15 @@ function goBack() {
 /* ---------- loading ---------- */
 
 function useTree(text: string): boolean {
-  const parsed = parseGedcom(text);
-  if (!parsed.people.size) return false;
-  tree = parsed;
-  applyAdditions();
-  if (!settings.root || !tree.people.has(settings.root)) settings.root = defaultRoot(tree);
+  if (!parseGedcom(text).people.size) return false;
+  settings.gedcom = text;
+  rebuild();
+  const current = tree!;
+  if (!settings.root || !current.people.has(settings.root)) settings.root = defaultRoot(current);
   // Start with the closest visible ancestor of the root person.
   const hide = hidden();
-  personId = ancestors(tree, settings.root!).find((a) => !hide.has(a.person.id))?.person.id
-    ?? [...tree.people.keys()].find((id) => !hide.has(id)) ?? settings.root!;
+  personId = ancestors(current, settings.root!).find((a) => !hide.has(a.person.id))?.person.id
+    ?? [...current.people.keys()].find((id) => !hide.has(id)) ?? settings.root!;
   step = Infinity;
   openPlace = undefined;
   return true;
@@ -201,7 +364,6 @@ async function openGedcom(text: string, demo = false) {
   const previousRoot = settings.root;
   settings.root = undefined;
   if (!useTree(text)) { settings.root = previousRoot; message = t('error.empty'); render(); return; }
-  settings.gedcom = text;
   settings.demo = demo;
   settings.modes = {};
   back = undefined;
@@ -227,8 +389,8 @@ async function reloadPhotos() {
   photos = (await allPhotos()).map((p) => ({ ...p, url: URL.createObjectURL(p.blob) }));
 }
 
-async function restore(file: File) {
-  if (tree && !confirm(t('confirm.restore'))) return;
+async function restore(file: File, ask = true) {
+  if (ask && tree && !confirm(t('confirm.restore'))) return;
   try {
     settings = await importBackup(file);
     await reloadPhotos();
@@ -355,7 +517,7 @@ function lifeView(fit: boolean) {
   const birth = yearOf(person, 'birth', 'baptism');
   const death = yearOf(person, 'death', 'burial');
 
-  const rows = stops.map((s, i) => h('div', { class: i === step ? 'row on' : 'row' },
+  const rows = stops.map((s, i) => editing && s.event.ref === editing ? editForm(s.event) : h('div', { class: i === step ? 'row on' : 'row' },
     h('button', { class: 'year', onclick: () => goTo(i) }, s.event.year ?? '—'),
     h('button', { class: 'grow', onclick: () => goTo(i) },
       t(`event.${s.event.type}`), s.event.detail ? ` · ${s.event.detail}` : '',
@@ -364,11 +526,10 @@ function lifeView(fit: boolean) {
       h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace'),
         s.event.placeDeduced ? ` (${t('place.probable')})` : ''),
       s.event.address ? h('span', { class: 'muted block' }, `🏠 ${s.event.address}`) : ''),
+    ...editButtons(s.event),
     s.event.added !== undefined && h('button', { class: 'mode', title: t('notes.remove'), 'aria-label': t('notes.remove'), onclick: () => {
       settings.added[keyOf(person!)].splice(s.event.added!, 1);
-      applyAdditions();
-      save();
-      render();
+      changed();
     } }, '🗑'),
     s.mode && h('button', {
       class: 'mode', title: `${t(`mode.${s.mode}`)} — ${t('mode.change')}`, 'aria-label': t(`mode.${s.mode}`),
@@ -402,8 +563,12 @@ function lifeView(fit: boolean) {
   side.append(
     ...personSearch(person.id, (id) => { map?.stop(); back = undefined; personId = id; step = Infinity; renderSide(); }),
     summary,
-    ...jobs.map((j) => h('p', {}, `💼 ${j.detail ?? t('event.occupation')}`,
-      j.place ? h('span', { class: 'muted' }, ` · ${townName(j.place)}${j.placeDeduced ? ` (${t('place.probable')})` : ''}`) : '')),
+    // Dated occupations are steps of the journey, edited there.
+    ...jobs.filter((j) => j.year === undefined).map((j) => editing && j.ref === editing ? editForm(j) : h('div', { class: 'row' },
+      h('span', { class: 'grow' }, `💼 ${j.detail ?? t('event.occupation')}`,
+        h('span', { class: 'muted' }, j.place ? ` · ${townName(j.place)}${j.placeDeduced ? ` (${t('place.probable')})` : ''}` : ''),
+        j.address ? h('span', { class: 'muted block' }, `🏠 ${j.address}`) : ''),
+      ...editButtons(j))),
     h('h3', {}, t('life.title')),
     ...(stops.length ? rows : [h('p', { class: 'muted' }, t('life.empty'))]),
     stops.some((s) => s.from) ? h('button', { class: 'btn', onclick: () => play(stops) }, `▶ ${t('life.play')}`) : '',
@@ -577,6 +742,11 @@ function placesView(fit: boolean) {
 
 /* ---------- place panel ---------- */
 
+async function updatePhoto({ url: _, ...photo }: Photo & { url: string }) {
+  await putPhoto(photo);
+  syncSoon();
+}
+
 function showPlace(place: string) {
   openPlace = place;
   renderPlace();
@@ -598,7 +768,8 @@ function renderPlace() {
   const add = async (file: File) => {
     try {
       keepStorage();
-      await putPhoto({ place, blob: await shrink(file), caption: '' });
+      await putPhoto({ place, blob: await shrink(file), caption: '', uid: Date.now().toString(36) });
+      syncSoon();
       await reloadPhotos();
       renderPlace();
     } catch {
@@ -609,17 +780,21 @@ function renderPlace() {
   const figures = photos.filter((p) => p.place === place).map((p) => {
     const caption = h('input', {
       type: 'text', value: p.caption, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
-      onchange: async () => { p.caption = caption.value; await putPhoto({ id: p.id, place, blob: p.blob, caption: p.caption }); },
+      onchange: async () => { p.caption = caption.value; await updatePhoto(p); },
     });
+    const people = [...new Set(mentions.map((m) => m.person))];
+    const who = select([['', t('photo.nobody')], ...people.map((x) => [keyOf(x), x.name] as [string, string])], p.person ?? '',
+      (v) => { p.person = v || undefined; updatePhoto(p); }, t('photo.person'));
     return h('figure', {},
       h('a', { href: p.url, target: '_blank' }, h('img', { src: p.url, alt: p.caption })),
       h('button', { class: 'del', 'aria-label': t('place.delete'), onclick: async () => {
         if (!confirm(t('place.delete'))) return;
         await deletePhoto(p.id!);
         await reloadPhotos();
+        syncSoon();
         renderPlace();
       } }, '✕'),
-      caption);
+      caption, who);
   });
 
   const commons = h('div', { class: 'photos' });
@@ -723,6 +898,8 @@ function renderHeader() {
     h('div', { class: 'card brand' }, 'Geneo', h('i', {}, 'Atlas')),
     h('nav', { class: 'card' }, views.map((v) => h('button', { class: v === view ? 'on' : '', onclick: () => setView(v) }, t(`nav.${v}`)))),
     h('div', { class: 'card tools' },
+      folderState === 'locked' || folderState === 'error'
+        ? h('button', { class: 'warn', onclick: reconnectFolder }, `⚠️ ${t('folder.reconnect')}`) : '',
       h('button', { class: oldPhotos ? 'on' : '', title: t('map.old'), 'aria-label': t('map.old'), 'aria-pressed': String(oldPhotos),
         onclick: () => { oldPhotos = !oldPhotos; map?.setOld(oldPhotos); renderHeader(); } }, '🕰 1950'),
       h('button', { 'aria-pressed': String(!showLiving), onclick: () => { map?.stop(); showLiving = !showLiving; render(); } },
@@ -734,8 +911,11 @@ function renderHeader() {
           h('label', { class: 'field' }, t('label.theme'),
             select(Object.keys(themes).map((n) => [n, n]), currentTheme(), (v) => { applyTheme(v); renderSide(false); }, t('label.theme'))),
           fileButton(t('menu.open'), '.ged', openFile),
-          h('button', { class: 'btn alt', onclick: () => exportBackup(settings) }, t('menu.backup')),
-          fileButton(t('menu.restore'), '.json', restore),
+          h('button', { class: 'btn alt', onclick: exportZip }, t('menu.export')),
+          picker ? h('button', { class: 'btn alt', onclick: chooseFolder }, t('menu.folder')) : h('p', { class: 'muted small' }, t('folder.unsupported')),
+          folder ? h('p', { class: 'muted small' }, t(`folder.${folderState}`, { name: folder.name })) : '',
+          h('button', { class: 'btn alt', onclick: async () => download(await buildBackup(settings), `geneoatlas-backup-${new Date().toISOString().slice(0, 10)}.json`) }, t('menu.backup')),
+          fileButton(t('menu.restore'), '.json', (f) => restore(f)),
           ...jsonButtons()))),
   );
 }
@@ -770,7 +950,7 @@ function renderWelcome() {
     h('p', { class: 'muted' }, t('welcome.privacy')),
     h('div', { class: 'drop' }, h('p', {}, t('welcome.drop')), fileButton(t('welcome.choose'), '.ged', openFile)),
     h('button', { class: 'btn', onclick: openDemo }, t('welcome.demo')),
-    h('p', {}, fileButton(t('menu.restore'), '.json', restore)),
+    h('p', {}, fileButton(t('menu.restore'), '.json', (f) => restore(f))),
     message ? h('p', { class: 'notice' }, message) : ''));
 }
 
@@ -795,6 +975,8 @@ async function start() {
     settings = await loadSettings();
     await reloadPhotos();
     if (settings.gedcom) useTree(settings.gedcom);
+    folder = picker ? await loadFolder() : undefined;
+    if (folder) folderState = (await (folder as Permitted).queryPermission?.({ mode: 'readwrite' })) === 'granted' ? 'ready' : 'locked';
   } catch {
     // Storage may be unavailable (private browsing): the app still works for the session.
   }

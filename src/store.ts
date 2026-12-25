@@ -1,10 +1,22 @@
 /** Everything the user adds stays in IndexedDB, on this device only. */
 import type { GeoEntry, Mode } from './geo';
 
-export interface Photo { id?: number; place: string; blob: Blob; caption: string }
+export interface Photo {
+  id?: number;
+  place: string;
+  blob: Blob;
+  caption: string;
+  /** Unique, used for the file name in the work folder. */
+  uid?: string;
+  /** "id|name" of the person the picture is attached to in the GEDCOM. */
+  person?: string;
+}
 
 /** A place the user accepted from a note. */
 export interface Added { type: 'residence' | 'birth'; place: string; address?: string; year?: number; note: string }
+
+/** A correction of an event of the file. */
+export interface Edit { place?: string; address?: string }
 
 export interface Settings {
   gedcom?: string;
@@ -16,9 +28,10 @@ export interface Settings {
   /** Keyed by "id|name" so that another file cannot inherit them by accident. */
   added: Record<string, Added[]>;
   dismissed: string[];
+  edits: Record<string, Edit>;
 }
 
-export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, modes: {}, added: {}, dismissed: [] });
+export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, modes: {}, added: {}, dismissed: [], edits: {} });
 
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
@@ -51,6 +64,9 @@ export const allPhotos = () => run<Photo[]>('photos', 'readonly', (s) => s.getAl
 export const putPhoto = (p: Photo) => run('photos', 'readwrite', (s) => s.put(p));
 export const deletePhoto = (id: number) => run('photos', 'readwrite', (s) => s.delete(id));
 export const clearPhotos = () => run('photos', 'readwrite', (s) => s.clear());
+/** The folder handle is kept apart: it cannot go into a backup file. */
+export const loadFolder = () => run<FileSystemDirectoryHandle | undefined>('kv', 'readonly', (s) => s.get('folder'));
+export const saveFolder = (v: FileSystemDirectoryHandle) => run('kv', 'readwrite', (s) => s.put(v, 'folder'));
 
 /** Shrinks large camera pictures to save browser storage. */
 export async function shrink(file: Blob, max = 2000): Promise<Blob> {

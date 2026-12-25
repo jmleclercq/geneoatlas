@@ -14,6 +14,8 @@ export interface LifeEvent {
   notes?: string;
   /** True when the place was guessed from another event of the same life. */
   placeDeduced?: boolean;
+  /** Where the event comes from, to store a correction: "record#position". */
+  ref?: string;
   /** Added by the user from a note. */
   added?: number;
   /** True when the step comes from a relative's record, not the person's own. */

@@ -57,10 +57,14 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 - Export et import d'un fichier contenant corrections, adresses et photos.
 - C'est aussi le moyen de passer du téléphone à l'ordinateur : pas de synchronisation automatique.
 
+### Corrections et réintégration
+- Lieux et adresses des événements corrigeables ; un lieu probable n'est exporté qu'une fois validé.
+- Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde ; export ZIP partout, dossier automatique avec Chrome et Edge.
+
 ## 5. Hors périmètre
 
 - Partage en ligne (la copie d'écran suffit).
-- Modification de la généalogie elle-même.
+- Modification des liens de parenté, des noms ou des dates.
 
 ## 6. Plus tard
 

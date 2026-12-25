@@ -11,6 +11,7 @@ Explore your family tree on a map.
 - Towns where your family was most numerous
 - Addresses found in your notes, for you to confirm
 - Photos of houses and shops, taken or added on the spot
+- Enriched GEDCOM and photos to take back to your genealogy software
 - English, French, Spanish · light, dark and parchment themes
 
 ## Privacy

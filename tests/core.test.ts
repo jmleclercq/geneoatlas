@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enrichGedcom } from '../src/export';
 import { decode, parseDate, parseGedcom } from '../src/gedcom';
 import { cleanPlace, guessMode, landmass, pickResult, queriesFor, type LonLat } from '../src/geo';
 import { ancestors, defaultRoot, isLiving, journey } from '../src/model';
@@ -131,6 +132,30 @@ describe('deduced places', () => {
     const t = parseGedcom('0 @I1@ INDI\n1 NAME A /B/\n1 OCCU Baker\n1 BIRT\n2 PLAC Nantes\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 PLAC Lyon\n');
     const job = journey(t, t.people.get('@I1@')!, new Set()).find((e) => e.type === 'occupation');
     expect(job).toMatchObject({ place: 'Lyon', placeDeduced: true });
+  });
+});
+
+describe('enriched export', () => {
+  const original = '0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME A /B/\n1 OCCU Baker\n1 BIRT\n2 DATE 1900\n2 PLAC Nantes\n1 _CUSTOM kept\n0 TRLR\n';
+  const nothing = { edits: () => undefined, added: () => [], media: () => [], coords: () => undefined };
+
+  it('leaves the file alone when there is nothing to add', () => {
+    expect(enrichGedcom(original, nothing)).toBe(original.replace('ANSI', 'UTF-8').replace(/\n/g, '\r\n'));
+  });
+
+  it('adds corrections, residences, coordinates and photos that can be read back', () => {
+    const out = enrichGedcom(original, {
+      edits: (_, i) => (i === 0 ? { place: 'Lyon', address: '4 rue Neuve' } : undefined),
+      added: (id) => (id === '@I1@' ? [{ type: 'residence', place: 'Paris', year: 1930, note: 'x'.repeat(450) }] : []),
+      media: () => [{ file: 'media/house-1.jpg', title: 'House' }],
+      coords: (place) => (place === 'Lyon' ? [4.8, 45.7] : undefined),
+    });
+    const person = parseGedcom(out).people.get('@I1@')!;
+    expect(person.events[0]).toMatchObject({ type: 'occupation', detail: 'Baker', place: 'Lyon', address: '4 rue Neuve', coords: [4.8, 45.7] });
+    expect(person.events[2]).toMatchObject({ type: 'residence', place: 'Paris', year: 1930, notes: 'x'.repeat(450) });
+    expect(person.media).toEqual(['media/house-1.jpg']);
+    expect(out).toContain('1 _CUSTOM kept');
+    expect(out.split('\r\n').every((line) => line.length <= 255)).toBe(true);
   });
 });
 

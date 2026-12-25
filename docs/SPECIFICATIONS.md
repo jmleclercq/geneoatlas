@@ -26,8 +26,11 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 - **Appearance:** light, dark and parchment themes; custom themes from a JSON file.
 - **Persistence:** everything is kept in the browser; backup and restore through a file, which is also how to move between devices.
 
+- **Corrections:** places and addresses of events can be corrected; probable places are exported only once confirmed.
+- **Work folder:** enriched GEDCOM (original plus corrections, nothing removed), photos and backup; ZIP export everywhere, automatic folder on Chrome and Edge.
+
 ## Out of scope
-Online sharing, editing the genealogy itself.
+Online sharing, editing relationships, names or dates.
 
 ## Later
 Trips following today's roads, animated migrations, historical map overlays, PDF or video export, GEDCOM attached files, ANSEL encoding.

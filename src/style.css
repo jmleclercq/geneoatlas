@@ -43,7 +43,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .year{width:42px;font-weight:700;flex:none}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .tag{font-size:11px;border:1px dashed var(--muted);border-radius:6px;padding:0 5px;color:var(--muted);margin-left:6px}
-.mode{font-size:20px;flex:none}
+.mode{font-size:17px;flex:none}
+.warn{border:1px solid #d97706!important}
 .bar{display:block;height:6px;border-radius:3px;background:var(--accent);margin-top:3px}
 .btn{padding:9px 14px;border-radius:10px;background:var(--accent);color:#fff;display:inline-block;cursor:pointer;text-align:center;text-decoration:none}
 .btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}

@@ -11,6 +11,7 @@ Explorez votre généalogie sur une carte.
 - Villes où la famille était la plus nombreuse
 - Adresses repérées dans vos notes, à valider
 - Photos des maisons et des magasins, prises ou ajoutées sur place
+- GEDCOM enrichi et photos à réintégrer dans votre logiciel de généalogie
 - Anglais, français, espagnol · thèmes clair, sombre et parchemin
 
 ## Confidentialité
