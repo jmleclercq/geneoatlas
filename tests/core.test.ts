@@ -1,5 +1,6 @@
+import { namedFirst } from '../src/geo';
 import { toGedcomDate, typedDate } from '../src/gedcom';
-import { bearing, matchAddress } from '../src/around';
+import { bearing, localityOf, matchAddress } from '../src/around';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { enrichGedcom } from '../src/export';
@@ -196,5 +197,22 @@ describe('typed dates', () => {
     expect(toGedcomDate('1/13/1965')).toBeUndefined();
     expect(typedDate(19650512)).toBe('12/05/1965');
     expect(typedDate(19650000)).toBe('1965');
+  });
+});
+
+describe('places smaller than a commune', () => {
+  it('keeps their name when a search result only gives the commune', () => {
+    expect(localityOf("Port d'Antibes", 'Antibes', "Port d'Antibes, Antibes, France")).toBe("Port d'Antibes");
+    expect(localityOf('La Croisette', 'Cannes', 'La Croisette, Cannes, France')).toBe('La Croisette');
+    expect(localityOf('cannes', 'Cannes', 'Cannes, France')).toBeUndefined();
+    expect(localityOf('Cannes, Alpes-Maritimes, France', 'Cannes', 'Cannes, France')).toBeUndefined();
+    expect(localityOf('Canne', 'Cannes', 'Cannes, France')).toBeUndefined();
+  });
+});
+
+describe('search results', () => {
+  it('puts the place bearing the typed name before streets named after it', () => {
+    const hits = [{ label: 'Rue de la Croisette 62000 Arras' }, { label: 'La Croisette, Cannes, France' }];
+    expect(namedFirst('croisette', hits)[0].label).toBe('La Croisette, Cannes, France');
   });
 });

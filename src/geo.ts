@@ -138,6 +138,17 @@ export async function geocode(place: string, lang = 'en'): Promise<GeoEntry> {
 
 export interface AddressHit { label: string; town: string; country: string; coords: LonLat }
 
+const plainName = (name: string) =>
+  name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !['le', 'la', 'les'].includes(w)).join(' ');
+
+/** A place bearing exactly the typed name comes before streets named after it elsewhere. */
+export function namedFirst<T extends { label: string }>(query: string, hits: T[]) {
+  const wanted = plainName(query);
+  const other = (h: T) => Number(plainName(h.label.split(',')[0]) !== wanted);
+  return [...hits].sort((a, b) => other(a) - other(b));
+}
+
 /** Searches an address anywhere in the world (IGN for France, Nominatim everywhere). On demand only. */
 export async function searchAddress(query: string, lang = 'en'): Promise<AddressHit[]> {
   const french = async (): Promise<AddressHit[]> => {
@@ -159,7 +170,7 @@ export async function searchAddress(query: string, lang = 'en'): Promise<Address
   };
   const results = await Promise.allSettled([french(), world()]);
   if (results.every((r) => r.status === 'rejected')) throw new Error('No geocoding service available');
-  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).slice(0, 7);
+  return namedFirst(query, results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))).slice(0, 7);
 }
 
 export function distanceKm(a: LonLat, b: LonLat): number {

@@ -6,7 +6,7 @@ import { browserTarget, serverStatus, serverTarget, setServerFolder, type Server
 import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, searchAddress, type LonLat, type Mode } from './geo';
-import { aerialUrl, locateAddress, streetPhotos, streetWords, words } from './around';
+import { aerialUrl, localityOf, locateAddress, streetPhotos, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
@@ -177,6 +177,8 @@ function homeForm(initial: Partial<HomeValues>, isHome: boolean, onSave: (v: Hom
       results.replaceChildren(...(hits.length ? hits.map((hit) => h('button', { class: 'row', onclick: () => {
         // Reuse the spelling of the file when the town is already known.
         const known = [...placeCoords().keys()].find((x) => townName(x).toLowerCase() === hit.town.toLowerCase());
+        const locality = localityOf(town.value, hit.town, hit.label);
+        if (locality && !address.value.trim()) address.value = locality;
         town.value = known ?? [hit.town, hit.country].filter(Boolean).join(', ');
         setExact(hit.coords);
         map?.flyTo(hit.coords, true);

@@ -45,6 +45,17 @@ export async function locateAddress(address: string, town: string, lang: string)
   return matchAddress(address, town, await searchAddress(`${address}, ${town}`, lang));
 }
 
+/**
+ * A search result only names the commune: what was typed for a smaller place in it (hamlet, district,
+ * seaside resort) has to be kept. Returns that name, or nothing when the commune itself was typed.
+ */
+export function localityOf(typed: string, commune: string, label: string) {
+  const name = typed.split(',')[0].trim();
+  const own = words(name);
+  if (!own.length || own.join(' ') === words(commune).join(' ')) return undefined;
+  return containsAll(name, words(commune)) || containsAll(label, own) ? name : undefined;
+}
+
 const DEGREE = 111_320;
 const box = ([lon, lat]: LonLat, halfWidth: number, halfHeight: number) => {
   const dx = halfWidth / (DEGREE * Math.cos((lat * Math.PI) / 180));
