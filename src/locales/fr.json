@@ -130,5 +130,12 @@
   "picture.open": "Ouvrir l'image",
   "place.townViews": "Vues autour de ce lieu (Wikimedia)",
   "place.commonsBusy": "Wikimedia n'a pas répondu.",
-  "action.retry": "Réessayer"
+  "action.retry": "Réessayer",
+  "address.aerial": "Vue du ciel, aujourd'hui (IGN)",
+  "address.aerialOld": "Vue du ciel, 1950-1965 (IGN)",
+  "address.street": "Photo de rue",
+  "address.noStreet": "Aucune photo de rue orientée vers cet endroit.",
+  "address.streetOnly": "Seule la rue a été trouvée, pas le numéro.",
+  "address.notFound": "Cette rue est introuvable dans cette ville : elle a peut-être changé de nom. Placez la maison sur la carte avec ✏️.",
+  "address.failed": "Les services d'images n'ont pas répondu."
 }

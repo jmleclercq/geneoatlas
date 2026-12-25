@@ -19,6 +19,7 @@ No hay servidor ni cuenta. El GEDCOM y las fotos permanecen en su navegador. Est
 - los nombres de lugares, enviados para localizarlos (solo si usted lo pide): los franceses al [geocodificador del IGN](https://geoservices.ign.fr), los demás a [Nominatim](https://nominatim.openstreetmap.org), y a [Photon](https://photon.komoot.io) como último recurso
 - el mapa base de [OpenFreeMap](https://openfreemap.org) y del IGN
 - la posición del lugar mostrado, enviada a Wikimedia Commons para mostrar vistas cercanas, y las imágenes enlazadas en el GEDCOM
+- las direcciones del lugar mostrado, enviadas a los geocodificadores de IGN y Nominatim, y sus posiciones, enviadas a IGN (vistas aéreas), Panoramax (fotos de calle) y Wikimedia Commons
 - las búsquedas de direcciones (solo si usted lo pide); los demás sitios de imágenes solo se abren al pulsar su enlace
 
 Las personas vivas se ocultan por defecto. Haga copias de seguridad: un navegador puede borrar sus datos.

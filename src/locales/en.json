@@ -130,5 +130,12 @@
   "picture.open": "Open the picture",
   "place.townViews": "Views around this place (Wikimedia)",
   "place.commonsBusy": "Wikimedia did not answer.",
-  "action.retry": "Try again"
+  "action.retry": "Try again",
+  "address.aerial": "Seen from above, today (IGN)",
+  "address.aerialOld": "Seen from above, 1950-1965 (IGN)",
+  "address.street": "Street photo",
+  "address.noStreet": "No street photo looking at this spot.",
+  "address.streetOnly": "Only the street was found, not the house number.",
+  "address.notFound": "This street was not found in this town: it may have been renamed. Place the house on the map with ✏️.",
+  "address.failed": "The picture services did not answer."
 }

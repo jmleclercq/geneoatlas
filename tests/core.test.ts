@@ -1,3 +1,4 @@
+import { bearing, matchAddress } from '../src/around';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { enrichGedcom } from '../src/export';
@@ -162,5 +163,25 @@ describe('translations', () => {
     const messages = load(file);
     expect(Object.keys(messages).sort()).toEqual(Object.keys(reference).sort());
     for (const key of Object.keys(reference)) expect(placeholders(messages[key]), key).toEqual(placeholders(reference[key]));
+  });
+});
+
+describe('pictures of an address', () => {
+  const hits = [
+    { label: 'Rue des Lilas 33000 Bordeaux', town: 'Bordeaux', coords: [0, 0] as [number, number] },
+    { label: 'Rue des Lilas, Bron, Lyon, Rhône, France', town: 'Bron', coords: [3, 3] as [number, number] },
+    { label: 'Place du Marché 69001 Lyon', town: 'Lyon', coords: [1, 1] as [number, number] },
+    { label: '8 Place du Marché 69001 Lyon', town: 'Lyon', coords: [2, 2] as [number, number] },
+  ];
+
+  it('only accepts the same street in the same town', () => {
+    expect(matchAddress('rue des Lilas', 'Lyon', hits)).toBeUndefined();
+    expect(matchAddress('8, place du marche', 'Lyon', hits)).toEqual({ coords: [2, 2], level: 'house' });
+    expect(matchAddress('3 place du Marché', 'Lyon', hits)).toEqual({ coords: [1, 1], level: 'street' });
+  });
+
+  it('knows which way a photo has to look', () => {
+    expect(bearing([0, 0], [0, 1])).toBe(0);
+    expect(bearing([0, 0], [1, 0])).toBe(90);
   });
 });

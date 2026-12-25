@@ -19,6 +19,7 @@ Pas de serveur ni de compte. Le GEDCOM et les photos restent dans votre navigate
 - les noms de lieux, envoyés pour les situer (à votre demande seulement) : les lieux français au [géocodeur de l'IGN](https://geoservices.ign.fr), les autres à [Nominatim](https://nominatim.openstreetmap.org), et à [Photon](https://photon.komoot.io) en dernier recours
 - le fond de carte d'[OpenFreeMap](https://openfreemap.org) et de l'IGN
 - la position du lieu affiché, envoyée à Wikimedia Commons pour montrer des vues autour, et les images liées dans le GEDCOM
+- les adresses du lieu affiché, envoyées aux géocodeurs IGN et Nominatim, et leurs positions, envoyées à l'IGN (vues du ciel), à Panoramax (photos de rue) et à Wikimedia Commons
 - les recherches d'adresses (à votre demande seulement) ; les autres sites d'images ne s'ouvrent qu'au clic sur leur lien
 
 Les personnes vivantes sont masquées par défaut. Faites des sauvegardes : un navigateur peut effacer ses données.

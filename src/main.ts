@@ -6,6 +6,7 @@ import { browserTarget, serverStatus, serverTarget, setServerFolder, type Server
 import { fileButton, h } from './dom';
 import { decode, parseGedcom } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, searchAddress, type LonLat, type Mode } from './geo';
+import { aerialUrl, locateAddress, streetPhotos, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
@@ -48,6 +49,7 @@ let pointing: ((at: LonLat) => void) | undefined;
 /** Exact position of the selected step, to look for pictures around the house. */
 let focus: LonLat | undefined;
 const townPictures = new Map<string, HTMLElement[]>();
+const addressBlocks = new Map<string, HTMLElement>();
 /** Where work is saved on disk; `locked` means it needs a click before being written again. */
 let target: Target | undefined;
 let folderState: 'none' | 'ready' | 'locked' | 'error' = 'none';
@@ -916,6 +918,70 @@ function showPlace(place: string) {
   renderPlace();
 }
 
+/** Images of one address; anything that cannot be tied to it is left out. */
+function addressPictures(address: string, place: string, exact?: LonLat) {
+  const key = `${address}|${place}|${exact ?? ''}|${lang}`;
+  const known = addressBlocks.get(key);
+  if (known) return known;
+  const block = h('div', {}, h('p', { class: 'muted' }, '…'));
+  addressBlocks.set(key, block);
+
+  const figure = (src: string, href: string, caption: string, kind = '') => {
+    const box = h('figure', { class: kind });
+    const img = h('img', { src, alt: caption, referrerpolicy: 'no-referrer', onerror: () => box.remove() });
+    box.append(h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, img), h('figcaption', { class: 'muted small' }, caption));
+    return box;
+  };
+
+  const load = async () => {
+    const found = exact ? { coords: exact, level: 'house' as const } : await locateAddress(address, townName(place), lang);
+    const named = await streetFiles(address, townName(place));
+    const out: Node[] = [];
+    if (!found) {
+      out.push(h('p', { class: 'muted small' }, t('address.notFound')));
+    } else {
+      if (found.level === 'street') out.push(h('p', { class: 'muted small' }, t('address.streetOnly')));
+      const at = found.coords;
+      const map = `https://www.google.com/maps/search/?api=1&query=${at[1]},${at[0]}`;
+      const views: Node[] = /france/i.test(place)
+        ? [figure(aerialUrl(at, false), map, t('address.aerial'), 'aerial'), figure(aerialUrl(at, true), map, t('address.aerialOld'), 'aerial')]
+        : [];
+      const street = await streetPhotos(at);
+      views.push(...street.map((x) => figure(x.thumb, x.page,
+        `${t('address.street')} ${x.year} · ${x.metres} m · © ${x.credit}`)));
+      out.push(h('div', { class: 'photos' }, views));
+      if (!street.length) out.push(h('p', { class: 'muted small' }, t('address.noStreet')));
+    }
+    if (named.length) out.push(h('div', { class: 'photos' }, named.map((x) => figure(x.thumb, x.page, x.title))));
+    block.replaceChildren(...out);
+  };
+  load().catch(() => {
+    addressBlocks.delete(key);
+    block.replaceChildren(h('p', { class: 'muted small' }, t('address.failed')));
+  });
+  return block;
+}
+
+/** Wikimedia files whose title names the street and the town. */
+async function streetFiles(address: string, town: string) {
+  const wanted = [...streetWords(address), ...words(town)];
+  const street = address.replace(/^\s*\d+\s*(bis|ter)?\s*,?\s*/i, '');
+  if (!streetWords(address).length) return [];
+  const params = new URLSearchParams({
+    origin: '*', action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320',
+    generator: 'search', gsrnamespace: '6', gsrlimit: '20', gsrsearch: `filetype:bitmap "${street}" ${town}`,
+  });
+  try {
+    const data = await (await fetch(`https://commons.wikimedia.org/w/api.php?${params}`)).json();
+    const pages = Object.values(data.query?.pages ?? {}) as
+      { title: string; imageinfo?: { thumburl: string; descriptionurl: string }[] }[];
+    return pages.filter((p) => p.imageinfo && wanted.every((w) => words(p.title).includes(w))).slice(0, 4)
+      .map((p) => ({ thumb: p.imageinfo![0].thumburl, page: p.imageinfo![0].descriptionurl, title: p.title.replace(/^File:|\.\w+$/g, '') }));
+  } catch {
+    return [];
+  }
+}
+
 function renderPlace() {
   placePanel.hidden = !openPlace || !tree;
   placePanel.replaceChildren();
@@ -1027,15 +1093,27 @@ function renderPlace() {
     })),
   ] : [];
 
-  const addresses = [...new Set(mentions.flatMap((m) => (m.event.address ? [m.event.address] : [])))];
+  // The chosen person's homes come first; the same address written twice is shown once.
+  const spelled = new Map<string, { address: string; exact?: LonLat }>();
+  const ordered = [...mentions].sort((x, y) => Number(y.person === person) - Number(x.person === person));
+  for (const { address: text, precise, coords } of [...ordered.map((m) => m.event), { address: settings.addresses[place], precise: false, coords: undefined }]) {
+    if (!text) continue;
+    const id = words(text).join(' ');
+    const before = spelled.get(id);
+    spelled.set(id, { address: before?.address ?? text, exact: before?.exact ?? (precise ? coords : undefined) });
+  }
+  const addresses = [...spelled.values()].slice(0, 3);
   placePanel.append(
     h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => { openPlace = undefined; renderPlace(); } }, '✕'),
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
     ...personBlock,
     h('label', { class: 'field' }, t('place.address'), address),
-    ...addresses.map((a) => h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
-      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`)),
+    ...addresses.flatMap(({ address: a, exact }) => [
+      h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
+        href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
+      addressPictures(a, place, exact),
+    ]),
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
     fileButton(`📷 ${t('place.take')}`, 'image/*', add, 'btn', true), ' ',
