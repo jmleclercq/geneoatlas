@@ -57,6 +57,10 @@ const addressBlocks = new Map<string, HTMLElement>();
 /** Where work is saved on disk; `locked` means it needs a click before being written again. */
 let target: Target | undefined;
 let folderState: 'none' | 'ready' | 'locked' | 'error' = 'none';
+/** Where the user chose to work, in this browser: in a folder, or in the browser only. */
+const storageChoice = () => localStorage.getItem('storage');
+/** True while the folder window puts that question. */
+let asking = false;
 let server: ServerStatus | undefined;
 let handle: FileSystemDirectoryHandle | undefined;
 
@@ -325,9 +329,9 @@ function syncSoon() {
     writing = writing.then(async () => {
       try {
         await to.write(await workFiles());
-        folderState = 'ready';
+        if (target === to) folderState = 'ready';
       } catch {
-        folderState = 'error';
+        if (target === to) folderState = 'error';
       }
       renderHeader();
       renderFolder();
@@ -354,6 +358,7 @@ async function connect(next: Target) {
   }
   target = next;
   folderState = 'ready';
+  localStorage.setItem('storage', 'folder');
   syncSoon();
   return true;
 }
@@ -392,8 +397,22 @@ async function reconnectFolder() {
   renderFolder();
 }
 
+/** Stops writing into the folder. Nothing in it is erased. */
+function useBrowserOnly() {
+  localStorage.setItem('storage', 'browser');
+  clearTimeout(syncTimer);
+  target = undefined;
+  folderState = 'none';
+  render();
+  renderFolder();
+}
+
 async function findFolder() {
   server = await serverStatus();
+  if (storageChoice() === 'browser') {
+    if (!server && picker) handle = await loadFolder();
+    return;
+  }
   if (server) {
     if (!server.path) return;
     target = serverTarget(server.path);
@@ -407,8 +426,21 @@ async function findFolder() {
 
 function renderFolder() {
   if (!folderDialog.open) return;
+  const close = h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => folderDialog.close() }, '✕');
+  if (asking) {
+    folderDialog.replaceChildren(close,
+      h('h2', {}, t('storage.question')),
+      h('button', { class: 'btn wide', onclick: () => {
+        asking = false;
+        if (server) renderFolder(); else chooseBrowserFolder();
+      } }, `📁 ${t('storage.folder')}`),
+      h('p', { class: 'muted small' }, t('storage.folderHint')),
+      h('button', { class: 'btn alt wide', onclick: () => { folderDialog.close(); useBrowserOnly(); } }, `💾 ${t('storage.browser')}`),
+      h('p', { class: 'muted small' }, t('storage.browserHint')));
+    return;
+  }
   const parts: (Node | string)[] = [
-    h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => folderDialog.close() }, '✕'),
+    close,
     h('h2', {}, `📁 ${t('folder.title')}`),
     h('p', {}, target ? t(`folder.${folderState}`, { name: target.name }) : t('folder.none')),
   ];
@@ -433,7 +465,9 @@ function renderFolder() {
     tree && (folderState !== 'ready' || settings.demo)
       ? h('button', { class: 'btn alt wide', onclick: saveToFile }, t('folder.save')) : '',
     fileButton(t('folder.resume'), '.json', (f) => { folderDialog.close(); restore(f); }, 'btn alt wide'),
-    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '');
+    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '',
+    target ? h('button', { class: 'btn alt wide', onclick: useBrowserOnly }, `💾 ${t('storage.leave')}`) : '',
+    target ? h('p', { class: 'muted small' }, t('storage.leaveHint')) : '');
   folderDialog.replaceChildren(...parts);
 }
 
@@ -442,6 +476,7 @@ async function saveToFile() {
 }
 
 function openFolder() {
+  asking = false;
   folderDialog.showModal();
   renderFolder();
 }
@@ -558,6 +593,13 @@ async function openFile(file: File) {
   } catch {
     message = t('error.file');
     render();
+    return;
+  }
+  // Ask once where to keep the work, when a folder is possible and none is chosen yet.
+  if (tree && !message && !settings.demo && !storageChoice() && !target && (server || picker)) {
+    openFolder();
+    asking = true;
+    renderFolder();
   }
 }
 
@@ -1299,7 +1341,9 @@ function renderHeader() {
     h('nav', { class: 'card' }, views.map((v) => h('button', { class: v === view ? 'on' : '', onclick: () => setView(v) }, t(`nav.${v}`)))),
     h('div', { class: 'card tools' },
       h('button', { class: folderState === 'locked' || folderState === 'error' ? 'warn' : '', onclick: openFolder },
-        `📁 ${t('folder.button')}${folderState === 'ready' ? ' ✓' : folderState === 'none' ? '' : ' ⚠️'}`),
+        folderState === 'none'
+          ? `💾 ${t('storage.button')}`
+          : `📁 ${t('folder.button')}${folderState === 'ready' ? ' ✓' : ' ⚠️'}`),
       h('button', { 'aria-pressed': String(!showLiving), onclick: () => { map?.stop(); showLiving = !showLiving; render(); } },
         showLiving ? `🔓 ${t('living.shown')}` : `🔒 ${t('living.hidden')}`),
       h('details', {},
