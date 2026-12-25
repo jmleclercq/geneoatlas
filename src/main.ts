@@ -990,11 +990,10 @@ function renderPlace() {
   const hide = hidden();
   const at = placeCoords().get(place);
   const mentions = (byPlace(tree, hide).get(place) ?? []).sort((a, b) => a.event.sort - b.event.sort);
+  // On someone's journey, the panel only shows what is attached to that person.
+  const person = view === 'life' ? tree.people.get(personId) : undefined;
+  const own = person ? mentions.filter((m) => m.person.id === person.id) : mentions;
 
-  const address = h('input', {
-    type: 'text', value: settings.addresses[place] ?? mentions.find((m) => m.event.address)?.event.address ?? '',
-    onchange: () => { settings.addresses[place] = address.value; save(); },
-  });
   const add = async (file: File) => {
     try {
       keepStorage();
@@ -1007,7 +1006,7 @@ function renderPlace() {
     }
   };
 
-  const figures = photos.filter((p) => p.place === place).map((p) => {
+  const figures = photos.filter((p) => p.place === place && (!person || !p.person || p.person === keyOf(person))).map((p) => {
     const caption = h('input', {
       type: 'text', value: p.caption, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
       onchange: async () => { p.caption = caption.value; await updatePhoto(p); },
@@ -1062,7 +1061,7 @@ function renderPlace() {
   /** Sites with worldwide collections; nothing is sent until the link is opened. */
   const searchLinks = () => {
     const country = place.split(',').length > 1 ? place.split(',').at(-1)!.trim() : '';
-    const where = [settings.addresses[place], townName(place), country].filter(Boolean).join(' ');
+    const where = [addresses[0]?.address, townName(place), country].filter(Boolean).join(' ');
     const old = encodeURIComponent(`${where} ${t('place.oldTerm')}`);
     const q = encodeURIComponent(townName(place));
     return [
@@ -1079,7 +1078,6 @@ function renderPlace() {
     else nearby();
   }
 
-  const person = view === 'life' ? tree.people.get(personId) : undefined;
   const portraits = [...new Set((person && !hide.has(person.id) ? person.media : [])
     .filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:')))];
   const personBlock = portraits.length ? [
@@ -1093,14 +1091,15 @@ function renderPlace() {
     })),
   ] : [];
 
-  // The chosen person's homes come first; the same address written twice is shown once.
-  const spelled = new Map<string, { address: string; exact?: LonLat }>();
-  const ordered = [...mentions].sort((x, y) => Number(y.person === person) - Number(x.person === person));
-  for (const { address: text, precise, coords } of [...ordered.map((m) => m.event), { address: settings.addresses[place], precise: false, coords: undefined }]) {
+  // The same address written twice is shown once, with everyone it is attached to.
+  const spelled = new Map<string, { address: string; exact?: LonLat; names: Set<string> }>();
+  for (const { person: who, event: { address: text, precise, coords } } of own) {
     if (!text) continue;
     const id = words(text).join(' ');
-    const before = spelled.get(id);
-    spelled.set(id, { address: before?.address ?? text, exact: before?.exact ?? (precise ? coords : undefined) });
+    const before = spelled.get(id) ?? { address: text, names: new Set<string>() };
+    before.exact ??= precise ? coords : undefined;
+    before.names.add(who.name);
+    spelled.set(id, before);
   }
   const addresses = [...spelled.values()].slice(0, 3);
   placePanel.append(
@@ -1108,10 +1107,11 @@ function renderPlace() {
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
     ...personBlock,
-    h('label', { class: 'field' }, t('place.address'), address),
-    ...addresses.flatMap(({ address: a, exact }) => [
+    ...addresses.flatMap(({ address: a, exact, names }) => [
       h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
         href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
+      // Outside a journey, say whose address it is.
+      person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
       addressPictures(a, place, exact),
     ]),
     h('h3', {}, t('place.photos')),

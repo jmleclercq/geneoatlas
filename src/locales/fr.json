@@ -65,7 +65,6 @@
   "geo.pending": "{n} lieux à situer. Leurs noms seront envoyés à {host}.",
   "geo.start": "Situer les lieux",
   "geo.progress": "Recherche… {done} / {total}",
-  "place.address": "Adresse à noter (pour l'exporter, utiliser ✏️ sur l'étape de la personne)",
   "place.photos": "Mes photos",
   "place.stored": "Conservées dans ce navigateur. Faites une sauvegarde pour les protéger ou changer d'appareil.",
   "place.take": "Prendre une photo",
