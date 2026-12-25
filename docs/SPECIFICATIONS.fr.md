@@ -55,6 +55,10 @@ Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichi
 ### Fichiers de toute qualité
 L'application accepte les fichiers peu renseignés (des noms et quelques lieux) comme les fichiers détaillés : adresses avec ou sans lieu, structurées ou libres, nombre quelconque de résidences.
 
+### Limites de cette version
+- Certains vieux fichiers écrivent « Of, Commune » (« originaire de ») : « Of » est alors pris pour le nom de la commune.
+- Un texte saisi dans un champ de lieu sans en être un (une date, une remarque) est traité comme un lieu. Il se corrige dans le logiciel de généalogie.
+
 ## 5. Hors périmètre
 
 - Partage en ligne (la copie d'écran suffit).
