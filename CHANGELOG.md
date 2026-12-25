@@ -4,7 +4,7 @@
 
 - Importing a newer file recognises an address written before the town, as Geneanet does: `[address] - Town`.
 - In the list of changes, a couple follows one of the spouses instead of coming at the end.
-- A photo can be ticked as attached in your genealogy software: the list stops asking for it.
+- After an import, or from the Folder window, you can say your photos are attached in your genealogy software: the list stops asking for them.
 
 ## 1.1.1 — 2026-12-25
 

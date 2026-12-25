@@ -62,7 +62,7 @@ Light, dark and parchment themes; custom themes from a JSON file.
 - A first import has nothing to compare with: the file name and date are noted. An identical file, the demonstration or another genealogy (fewer than one person in five found) trigger no comparison.
 - Otherwise people are found even when renumbered or renamed, then their events, even when others were inserted.
 - An address written before the town (`[address] - Town`, as Geneanet does) is recognised. In the notes, a couple follows one of the spouses.
-- Under each photo, a box “Attached in my genealogy software” removes it from the list (unticking puts it back).
+- Photos attached in the software: the comparison window asks whether to remove them all from the list; the Folder window does it too, or puts them back. Nothing is added under the photos.
 - **Carried over**: what the file now holds leaves the list (home, correction, photo whose file name it cites). The exact position is kept for the map.
 - **To carry over**: the rest is kept, and stays in the notes file.
 - **To check**: another date or address in the file, a home with another year, an event or person not found. Nothing is applied without an answer; these points stay available from the Folder button and appear in the notes.

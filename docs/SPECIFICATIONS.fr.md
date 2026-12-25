@@ -63,7 +63,7 @@ Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichi
 - Au premier import il n’y a rien à comparer : le nom et la date du fichier sont notés. Un fichier identique, la démonstration ou une autre généalogie (moins d’une personne sur cinq retrouvée) ne déclenchent aucune comparaison.
 - Sinon, les personnes sont retrouvées même renumérotées ou renommées, puis leurs événements, même si d’autres ont été insérés.
 - Une adresse écrite devant la ville (`[adresse] - Ville`, comme Geneanet) est reconnue. Dans les notes, un couple suit l’un des conjoints.
-- Sous chaque photo, une case « Jointe dans mon logiciel de généalogie » la retire de la liste (décocher la remet).
+- Photos jointes dans le logiciel : la fenêtre de comparaison demande s’il faut les retirer toutes de la liste ; la fenêtre Dossier permet de le faire ou de les y remettre. Rien n’est ajouté sous les photos.
 - **Reporté** : ce que le fichier contient désormais quitte la liste (domicile, correction, photo dont le fichier cite le nom). La position exacte reste pour la carte.
 - **À reporter** : le reste est conservé, et reste dans le fichier de notes.
 - **À vérifier** : date ou adresse différente dans le fichier, domicile avec une autre année, événement ou personne introuvable. Rien n’est appliqué sans réponse ; ces points restent accessibles par le bouton Dossier et figurent dans les notes.

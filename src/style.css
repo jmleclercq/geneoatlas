@@ -68,7 +68,6 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .photos figure{position:relative}
 .photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
 .photos figure:has(textarea),.photos.own figure{grid-column:1/-1}
-.carried{display:flex;gap:6px;align-items:center;margin-top:4px;cursor:pointer}.carried input{width:auto;margin:0}
 .photos figure textarea{width:100%;margin-top:4px;font:12px/1.35 system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;resize:vertical}
 .del{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:8px;padding:0 7px}
 .pin{min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid #fff;display:grid;place-items:center;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0005}

@@ -76,6 +76,8 @@ const welcome = h('div', { id: 'welcome' });
 const folderDialog = h('dialog', { id: 'folder', class: 'card' });
 const reviewDialog = h('dialog', { id: 'review', class: 'card' });
 let showReview = false;
+/** Photos still listed as to be attached, asked about once after an import. */
+let askPhotos = 0;
 const overview = h('button', { id: 'overview', class: 'card', onclick: () => { map?.stop(); step = Infinity; renderSide(true); } });
 const grip = h('button', { id: 'grip' });
 app.append(mapBox, header, side, placePanel, overview, grip, welcome, folderDialog, reviewDialog);
@@ -453,6 +455,8 @@ function renderFolder() {
     return;
   }
   const waiting = settings.review?.length;
+  const mine = photos.filter((p) => !p.demo);
+  const listed = mine.filter((p) => !p.reported).length;
   const parts: (Node | string)[] = [
     close,
     h('h2', {}, `📁 ${t('folder.title')}`),
@@ -484,6 +488,8 @@ function renderFolder() {
       ? h('button', { class: 'btn alt wide', onclick: saveToFile }, t('folder.save')) : '',
     fileButton(t('folder.resume'), '.json', (f) => { folderDialog.close(); restore(f); }, 'btn alt wide'),
     tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '',
+    listed ? h('button', { class: 'btn alt wide', onclick: () => carryPhotos() }, t('photos.done', { n: listed })) : '',
+    !listed && mine.length ? h('button', { class: 'btn alt wide', onclick: () => carryPhotos(false) }, t('photos.back')) : '',
     // What leaving the folder does is said on the button itself, when pointed at.
     target ? h('button', { class: 'btn alt wide', title: t('storage.leaveHint'), onclick: useBrowserOnly }, `💾 ${t('storage.leave')}`) : '');
   folderDialog.replaceChildren(...parts);
@@ -634,7 +640,8 @@ async function carryOver(previous: { tree: Tree; notes: string; backup: Blob }, 
   Object.assign(settings, result.settings);
   for (const photo of result.photos) await putPhoto(photo);
   rebuild();
-  if (worked) showReview = true;
+  askPhotos = (await allPhotos()).filter((p) => !p.reported).length;
+  if (worked || askPhotos) showReview = true;
 }
 
 /** Keeps the user's version, or gives it up. */
@@ -653,6 +660,17 @@ function answer(item: Review, keep: boolean) {
   renderReview();
 }
 
+/** All at once: the software now has the pictures, the notes stop listing them. */
+async function carryPhotos(reported = true) {
+  for (const photo of await allPhotos()) if (!!photo.reported !== reported) await putPhoto({ ...photo, reported });
+  askPhotos = 0;
+  await reloadPhotos();
+  syncSoon();
+  renderPlace();
+  renderReview();
+  renderFolder();
+}
+
 function renderReview() {
   if (!reviewDialog.open) return;
   const items = settings.review ?? [];
@@ -662,6 +680,11 @@ function renderReview() {
     h('h2', {}, t('review.title')),
     done === undefined ? '' : h('p', {}, t('review.summary', { done, pending: pending ?? 0 })),
     h('p', { class: 'muted small' }, items.length ? t('review.intro', { n: items.length }) : t('review.none')),
+    askPhotos ? h('div', { class: 'doubt' },
+      h('strong', {}, t('photos.question', { n: askPhotos })),
+      h('p', { class: 'muted small' }, t('photos.hint')),
+      h('button', { class: 'btn alt', onclick: () => carryPhotos() }, t('photos.all')),
+      h('button', { class: 'btn alt', onclick: () => { askPhotos = 0; renderReview(); } }, t('photos.keep'))) : '',
     ...items.map((item) => {
       const { title, reason, mine, file } = describeReview(item, t);
       const choice = item.type === 'conflict' || item.type === 'home';
@@ -1146,12 +1169,6 @@ function pictureLinks(person: Person) {
 
 /* ---------- place panel ---------- */
 
-/** Ticked once the picture is in the genealogy software: the notes stop asking for it. */
-function carriedBox(p: Photo & { url: string }) {
-  const box = h('input', { type: 'checkbox', checked: !!p.reported, onchange: async () => { p.reported = box.checked; await updatePhoto(p); } });
-  return h('label', { class: 'carried muted small' }, box, t('photo.carried'));
-}
-
 async function updatePhoto({ url: _, ...photo }: Photo & { url: string }) {
   await putPhoto(photo);
   syncSoon();
@@ -1359,7 +1376,7 @@ function renderPlace() {
         syncSoon();
         renderPlace();
       } }, '✕'),
-      caption, who, carriedBox(p));
+      caption, who);
   });
 
   const commons = h('div', { class: 'photos' });
