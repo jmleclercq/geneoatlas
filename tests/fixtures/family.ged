@@ -1,0 +1,317 @@
+0 HEAD
+1 SOUR GeneoAtlas demo (fictitious family)
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @me@ INDI
+1 NAME Camille /Morel/
+1 SEX F
+1 BIRT
+2 DATE 1996
+2 PLAC Paris, France
+3 MAP
+4 LATI N48.857
+4 LONG E2.352
+1 FAMC @F0@
+0 @pa@ INDI
+1 NAME Julien /Morel/
+1 SEX M
+1 BIRT
+2 DATE 1968
+2 PLAC Lyon, Rhône, France
+3 MAP
+4 LATI N45.758
+4 LONG E4.835
+1 FAMC @F1@
+1 FAMS @F0@
+0 @ma@ INDI
+1 NAME Claire /Ferrer/
+1 SEX F
+1 BIRT
+2 DATE 1970
+2 PLAC Marseille, Bouches-du-Rhône, France
+3 MAP
+4 LATI N43.296
+4 LONG E5.37
+1 FAMC @F2@
+1 FAMS @F0@
+0 @g1@ INDI
+1 NAME André /Morel/
+1 SEX M
+1 BIRT
+2 DATE 4 MAR 1938
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+1 OCCU Boulanger
+2 DATE 1965
+2 PLAC Lyon, Rhône, France
+3 MAP
+4 LATI N45.758
+4 LONG E4.835
+1 DEAT
+2 DATE 2011
+2 PLAC Lyon, Rhône, France
+3 MAP
+4 LATI N45.758
+4 LONG E4.835
+1 FAMC @F3@
+1 FAMS @F1@
+0 @g2@ INDI
+1 NAME Yvonne /Le Goff/
+1 SEX F
+1 BIRT
+2 DATE 1942
+2 PLAC Quimper, Finistère, France
+3 MAP
+4 LATI N47.996
+4 LONG W4.097
+1 DEAT
+2 DATE 2019
+2 PLAC Lyon, Rhône, France
+3 MAP
+4 LATI N45.758
+4 LONG E4.835
+1 FAMC @F4@
+1 FAMS @F1@
+0 @g3@ INDI
+1 NAME Vicente /Ferrer/
+1 SEX M
+1 BIRT
+2 DATE 1934
+2 PLAC Oran, Algérie
+3 MAP
+4 LATI N35.697
+4 LONG W0.642
+1 RESI
+2 DATE 1962
+2 PLAC Marseille, Bouches-du-Rhône, France
+3 MAP
+4 LATI N43.296
+4 LONG E5.37
+1 DEAT
+2 DATE 2008
+2 PLAC Marseille, Bouches-du-Rhône, France
+3 MAP
+4 LATI N43.296
+4 LONG E5.37
+1 FAMC @F5@
+1 FAMS @F2@
+0 @g4@ INDI
+1 NAME Marthe /Weber/
+1 SEX F
+1 BIRT
+2 DATE 1945
+2 PLAC Strasbourg, Bas-Rhin, France
+3 MAP
+4 LATI N48.573
+4 LONG E7.752
+1 DEAT
+2 DATE 2020
+2 PLAC Marseille, Bouches-du-Rhône, France
+3 MAP
+4 LATI N43.296
+4 LONG E5.37
+1 FAMC @F6@
+1 FAMS @F2@
+0 @a1@ INDI
+1 NAME Louis /Morel/
+1 SEX M
+1 BIRT
+2 DATE 1910
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+1 DEAT
+2 DATE 1979
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+1 FAMC @F8@
+1 FAMS @F3@
+0 @a2@ INDI
+1 NAME Jeanne /Bernard/
+1 SEX F
+1 BIRT
+2 DATE 1913
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+1 DEAT
+2 DATE 1990
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+1 FAMS @F3@
+0 @a3@ INDI
+1 NAME Yann /Le Goff/
+1 SEX M
+1 BIRT
+2 DATE 1912
+2 PLAC Quimper, Finistère, France
+3 MAP
+4 LATI N47.996
+4 LONG W4.097
+1 DEAT
+2 DATE 1968
+2 PLAC Quimper, Finistère, France
+3 MAP
+4 LATI N47.996
+4 LONG W4.097
+1 FAMS @F4@
+0 @a5@ INDI
+1 NAME Joseph /Ferrer/
+1 SEX M
+1 BIRT
+2 DATE 1905
+2 PLAC Valencia, España
+3 MAP
+4 LATI N39.47
+4 LONG W0.376
+1 OCCU Épicier
+2 DATE 1932
+2 PLAC Oran, Algérie
+3 MAP
+4 LATI N35.697
+4 LONG W0.642
+1 DEAT
+2 DATE 1960
+2 PLAC Oran, Algérie
+3 MAP
+4 LATI N35.697
+4 LONG W0.642
+1 FAMC @F7@
+1 FAMS @F5@
+0 @a7@ INDI
+1 NAME Émile /Weber/
+1 SEX M
+1 BIRT
+2 DATE 1915
+2 PLAC Strasbourg, Bas-Rhin, France
+3 MAP
+4 LATI N48.573
+4 LONG E7.752
+1 DEAT
+2 DATE 1990
+2 PLAC Strasbourg, Bas-Rhin, France
+3 MAP
+4 LATI N48.573
+4 LONG E7.752
+1 FAMS @F6@
+0 @b5@ INDI
+1 NAME Antonio /Ferrer/
+1 SEX M
+1 BIRT
+2 DATE 1876
+2 PLAC Valencia, España
+3 MAP
+4 LATI N39.47
+4 LONG W0.376
+1 DEAT
+2 DATE 1931
+2 PLAC Oran, Algérie
+3 MAP
+4 LATI N35.697
+4 LONG W0.642
+1 FAMS @F7@
+0 @c1@ INDI
+1 NAME Pierre /Morel/
+1 SEX M
+1 BIRT
+2 DATE 1824
+2 PLAC Quimper, Finistère, France
+3 MAP
+4 LATI N47.996
+4 LONG W4.097
+1 RESI
+2 DATE 1861
+2 PLAC Clisson, Loire-Atlantique, France
+3 MAP
+4 LATI N47.087
+4 LONG W1.282
+1 DEAT
+2 DATE 1889
+2 PLAC Clisson, Loire-Atlantique, France
+3 MAP
+4 LATI N47.087
+4 LONG W1.282
+1 FAMS @F8@
+0 @F0@ FAM
+1 HUSB @pa@
+1 WIFE @ma@
+1 CHIL @me@
+0 @F1@ FAM
+1 HUSB @g1@
+1 WIFE @g2@
+1 CHIL @pa@
+1 MARR
+2 DATE 1965
+2 PLAC Lyon, Rhône, France
+3 MAP
+4 LATI N45.758
+4 LONG E4.835
+0 @F2@ FAM
+1 HUSB @g3@
+1 WIFE @g4@
+1 CHIL @ma@
+1 MARR
+2 DATE 1968
+2 PLAC Marseille, Bouches-du-Rhône, France
+3 MAP
+4 LATI N43.296
+4 LONG E5.37
+0 @F3@ FAM
+1 HUSB @a1@
+1 WIFE @a2@
+1 CHIL @g1@
+1 MARR
+2 DATE 1936
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+0 @F4@ FAM
+1 HUSB @a3@
+1 CHIL @g2@
+0 @F5@ FAM
+1 HUSB @a5@
+1 CHIL @g3@
+1 MARR
+2 DATE 1930
+2 PLAC Oran, Algérie
+3 MAP
+4 LATI N35.697
+4 LONG W0.642
+0 @F6@ FAM
+1 HUSB @a7@
+1 CHIL @g4@
+1 MARR
+2 DATE 1944
+2 PLAC Strasbourg, Bas-Rhin, France
+3 MAP
+4 LATI N48.573
+4 LONG E7.752
+0 @F7@ FAM
+1 HUSB @b5@
+1 CHIL @a5@
+1 MARR
+2 DATE 1903
+2 PLAC Valencia, España
+3 MAP
+4 LATI N39.47
+4 LONG W0.376
+0 @F8@ FAM
+1 HUSB @c1@
+1 CHIL @a1@
+1 MARR
+2 DATE 1848
+2 PLAC Nantes, Loire-Atlantique, France
+3 MAP
+4 LATI N47.218
+4 LONG W1.554
+0 TRLR

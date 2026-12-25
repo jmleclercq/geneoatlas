@@ -6,4 +6,5 @@ dist/
 *.ged
 *.gedz
 !public/demo.ged
+!tests/fixtures/family.ged
 geneoatlas-backup*.json

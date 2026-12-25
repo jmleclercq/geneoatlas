@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0 — 2026-12-25
+
+First public version, under the PolyForm Noncommercial 1.0.0 licence.
+
+- Load a GEDCOM file (5.5 or 7, UTF-8, UTF-16, ANSI, ANSEL, GEDZIP); places are located worldwide.
+- Animated life journeys, lineages coloured by branch, family towns over the years.
+- Addresses with today's aerial view or house front, your own photos, clues found in notes.
+- Corrections and added homes, with a list to report into your genealogy software.
+- Work kept in the browser, in a folder of your choice, or in a file.
+- Living people hidden by default.
+- English, French and Spanish; light, dark and parchment themes; your own language and theme files.
+- Computer and phone.
+- A demonstration family with portraits and period photographs.

@@ -11,7 +11,11 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 - Interface in English, French and Spanish; more languages through a JSON file.
 
 ## Technical form
-Installable web application (PWA), no server, no account; the GEDCOM file and photos stay on the device. Details: [ARCHITECTURE.md](ARCHITECTURE.md). A public demo with a fictitious family is planned once the repository is public.
+Installable web application (PWA), no server, no account; the GEDCOM file and photos stay on the device. Details: [ARCHITECTURE.md](ARCHITECTURE.md). The public demo is published to GitHub Pages on each update, once the repository is public; `?demo` opens it directly.
+
+### Demonstration
+- An invented family of 29 people, drawn portraits (never photographs of real people presented as ancestors), real Paris addresses with photographs by Eugène Atget (public domain, credited).
+- The pictures of the demonstration are read from the site: they are never written into the user's data.
 
 ## Features
 
@@ -66,7 +70,7 @@ The application accepts sparse files (names and a few places) as well as detaile
 - The lineage starts from the person looked at on their journey, never from a masked living person.
 
 ### Panels
-- On the right: the address and its view, then the user’s photos; other pictures (Wikimedia, external sites) and the people who passed there are folded. They are open when there is no address to show (pictures) or outside a journey (people).
+- On the right: the address, the user’s photos of that address then its automatic views, then the other photos; other pictures (Wikimedia, external sites) and the people who passed there are folded. They are open when there is no address to show (pictures) or outside a journey (people).
 - A picture of the GEDCOM is shown only when its file belongs to one person: a file shared by several is a placeholder.
 - The list of places opens when there is nothing to fix, and can be searched.
 

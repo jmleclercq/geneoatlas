@@ -1,7 +1,8 @@
 {
   "name": "geneoatlas",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Explore your family tree on a map",
   "type": "module",
   "scripts": {

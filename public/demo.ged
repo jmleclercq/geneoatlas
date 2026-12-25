@@ -4,314 +4,788 @@
 2 VERS 5.5.1
 1 CHAR UTF-8
 0 @me@ INDI
-1 NAME Camille /Morel/
+1 NAME Camille /Martel/
 1 SEX F
 1 BIRT
-2 DATE 1996
-2 PLAC Paris, France
+2 DATE 1994
+2 PLAC Paris, Île-de-France, France
 3 MAP
-4 LATI N48.857
-4 LONG E2.352
+4 LATI N48.8566
+4 LONG E2.3522
+1 OCCU Architecte
+1 OBJE
+2 FILE demo/portraits/me.svg
+1 FAMC @F0@
+0 @bro@ INDI
+1 NAME Hugo /Martel/
+1 SEX M
+1 BIRT
+2 DATE 1997
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+1 OBJE
+2 FILE demo/portraits/bro.svg
 1 FAMC @F0@
 0 @pa@ INDI
-1 NAME Julien /Morel/
+1 NAME Philippe /Martel/
 1 SEX M
 1 BIRT
-2 DATE 1968
-2 PLAC Lyon, Rhône, France
-3 MAP
-4 LATI N45.758
-4 LONG E4.835
-1 FAMC @F1@
-1 FAMS @F0@
-0 @ma@ INDI
-1 NAME Claire /Ferrer/
-1 SEX F
-1 BIRT
-2 DATE 1970
-2 PLAC Marseille, Bouches-du-Rhône, France
-3 MAP
-4 LATI N43.296
-4 LONG E5.37
-1 FAMC @F2@
-1 FAMS @F0@
-0 @g1@ INDI
-1 NAME André /Morel/
-1 SEX M
-1 BIRT
-2 DATE 4 MAR 1938
-2 PLAC Nantes, Loire-Atlantique, France
-3 MAP
-4 LATI N47.218
-4 LONG W1.554
-1 OCCU Boulanger
 2 DATE 1965
-2 PLAC Lyon, Rhône, France
+2 PLAC Paris, Île-de-France, France
 3 MAP
-4 LATI N45.758
-4 LONG E4.835
-1 DEAT
-2 DATE 2011
-2 PLAC Lyon, Rhône, France
-3 MAP
-4 LATI N45.758
-4 LONG E4.835
-1 FAMC @F3@
-1 FAMS @F1@
-0 @g2@ INDI
-1 NAME Yvonne /Le Goff/
+4 LATI N48.8566
+4 LONG E2.3522
+1 OCCU Ingénieur
+1 OBJE
+2 FILE demo/portraits/pa.svg
+1 FAMS @F0@
+1 FAMC @F1@
+0 @ma@ INDI
+1 NAME Isabelle /Ferrando/
 1 SEX F
 1 BIRT
-2 DATE 1942
-2 PLAC Quimper, Finistère, France
+2 DATE 1967
+2 PLAC Nice, Alpes-Maritimes, France
 3 MAP
-4 LATI N47.996
-4 LONG W4.097
+4 LATI N43.7102
+4 LONG E7.262
+1 OCCU Professeure
+1 OBJE
+2 FILE demo/portraits/ma.svg
+1 FAMS @F0@
+1 FAMC @F2@
+0 @g1@ INDI
+1 NAME Lucien /Martel/
+1 SEX M
+1 BIRT
+2 DATE 4 MAR 1932
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+1 OCCU Boulanger
+1 RESI
+2 DATE 1940
+2 PLAC Douarnenez, Finistère, France
+3 MAP
+4 LATI N48.0917
+4 LONG W4.3286
+2 ADDR Quai du Port-Rhu
+1 RESI
+2 DATE 1958
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 48 rue Descartes
+1 RESI
+2 DATE 1996
+2 PLAC Nice, Alpes-Maritimes, France
+3 MAP
+4 LATI N43.7102
+4 LONG E7.262
+2 ADDR Rue Droite
+1 DEAT
+2 DATE 2014
+2 PLAC Nice, Alpes-Maritimes, France
+3 MAP
+4 LATI N43.7102
+4 LONG E7.262
+1 NOTE Évacué à Douarnenez pendant la guerre, chez ses grands-parents maternels.
+1 OBJE
+2 FILE demo/portraits/g1.svg
+1 FAMS @F1@
+1 FAMC @F3@
+0 @g2@ INDI
+1 NAME Monique /Weiss/
+1 SEX F
+1 BIRT
+2 DATE 1935
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+1 OCCU Vendeuse
+1 RESI
+2 DATE 1953
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 63 rue de Sèvres
+1 RESI
+2 DATE 1958
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 48 rue Descartes
 1 DEAT
 2 DATE 2019
-2 PLAC Lyon, Rhône, France
+2 PLAC Nice, Alpes-Maritimes, France
 3 MAP
-4 LATI N45.758
-4 LONG E4.835
-1 FAMC @F4@
+4 LATI N43.7102
+4 LONG E7.262
+1 OBJE
+2 FILE demo/portraits/g2.svg
 1 FAMS @F1@
+1 FAMC @F4@
 0 @g3@ INDI
-1 NAME Vicente /Ferrer/
+1 NAME Marco /Ferrando/
 1 SEX M
 1 BIRT
-2 DATE 1934
-2 PLAC Oran, Algérie
+2 DATE 1936
+2 PLAC Genova, Liguria, Italia
 3 MAP
-4 LATI N35.697
-4 LONG W0.642
+4 LATI N44.4056
+4 LONG E8.9463
+1 OCCU Maçon
 1 RESI
-2 DATE 1962
+2 DATE 1957
 2 PLAC Marseille, Bouches-du-Rhône, France
 3 MAP
-4 LATI N43.296
-4 LONG E5.37
+4 LATI N43.2965
+4 LONG E5.3698
+1 RESI
+2 DATE 1966
+2 PLAC Nice, Alpes-Maritimes, France
+3 MAP
+4 LATI N43.7102
+4 LONG E7.262
+2 ADDR Rue Droite
 1 DEAT
 2 DATE 2008
 2 PLAC Marseille, Bouches-du-Rhône, France
 3 MAP
-4 LATI N43.296
-4 LONG E5.37
-1 FAMC @F5@
+4 LATI N43.2965
+4 LONG E5.3698
+1 OBJE
+2 FILE demo/portraits/g3.svg
 1 FAMS @F2@
+1 FAMC @F5@
 0 @g4@ INDI
-1 NAME Marthe /Weber/
+1 NAME Josette /Aubry/
 1 SEX F
 1 BIRT
-2 DATE 1945
-2 PLAC Strasbourg, Bas-Rhin, France
+2 DATE 1941
+2 PLAC Nantes, Loire-Atlantique, France
 3 MAP
-4 LATI N48.573
-4 LONG E7.752
+4 LATI N47.2184
+4 LONG W1.5536
+1 OCCU Infirmière
 1 DEAT
-2 DATE 2020
-2 PLAC Marseille, Bouches-du-Rhône, France
+2 DATE 2022
+2 PLAC Nice, Alpes-Maritimes, France
 3 MAP
-4 LATI N43.296
-4 LONG E5.37
-1 FAMC @F6@
+4 LATI N43.7102
+4 LONG E7.262
+1 OBJE
+2 FILE demo/portraits/g4.svg
 1 FAMS @F2@
+1 FAMC @F6@
 0 @a1@ INDI
-1 NAME Louis /Morel/
+1 NAME Henri /Martel/
+1 SEX M
+1 BIRT
+2 DATE 1902
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OCCU Boulanger
+1 RESI
+2 DATE 1927
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 28 rue des Blancs-Manteaux
+1 RESI
+2 DATE 1946
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 81 rue Mouffetard
+1 DEAT
+2 DATE 1976
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+1 OBJE
+2 FILE demo/portraits/a1.svg
+1 FAMS @F3@
+1 FAMC @F7@
+0 @a2@ INDI
+1 NAME Anna /Le Bihan/
+1 SEX F
+1 BIRT
+2 DATE 1906
+2 PLAC Douarnenez, Finistère, France
+3 MAP
+4 LATI N48.0917
+4 LONG W4.3286
+1 OCCU Ouvrière à la conserverie
+1 RESI
+2 DATE 1924
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 67 rue de Turenne
+1 RESI
+2 DATE 1927
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 28 rue des Blancs-Manteaux
+1 DEAT
+2 DATE 1989
+2 PLAC Douarnenez, Finistère, France
+3 MAP
+4 LATI N48.0917
+4 LONG W4.3286
+1 OBJE
+2 FILE demo/portraits/a2.svg
+1 FAMS @F3@
+1 FAMC @F8@
+0 @a3@ INDI
+1 NAME Joseph /Weiss/
+1 SEX M
+1 BIRT
+2 DATE 1904
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+1 OCCU Vigneron
+1 RESI
+2 DATE 1929
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+2 ADDR 7 rue des Marchands
+1 DEAT
+2 DATE 1981
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+1 NOTE En 1931, il habite 3 rue des Clefs à Colmar, au-dessus de la cave.
+1 OBJE
+2 FILE demo/portraits/a3.svg
+1 FAMS @F4@
+1 FAMC @F9@
+0 @a4@ INDI
+1 NAME Marie /Klein/
+1 SEX F
+1 BIRT
+2 DATE 1909
+2 PLAC Ribeauvillé, Haut-Rhin, France
+3 MAP
+4 LATI N48.195
+4 LONG E7.319
+1 DEAT
+2 DATE 1993
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+1 OBJE
+2 FILE demo/portraits/a4.svg
+1 FAMS @F4@
+0 @a5@ INDI
+1 NAME Giovanni /Ferrando/
+1 SEX M
+1 BIRT
+2 DATE 1908
+2 PLAC Savona, Liguria, Italia
+3 MAP
+4 LATI N44.3091
+4 LONG E8.4772
+1 OCCU Docker
+1 RESI
+2 DATE 1933
+2 PLAC Genova, Liguria, Italia
+3 MAP
+4 LATI N44.4056
+4 LONG E8.9463
+2 ADDR Via di Prè
+1 DEAT
+2 DATE 1975
+2 PLAC Genova, Liguria, Italia
+3 MAP
+4 LATI N44.4056
+4 LONG E8.9463
+1 OBJE
+2 FILE demo/portraits/a5.svg
+1 FAMS @F5@
+1 FAMC @F10@
+0 @a6@ INDI
+1 NAME Lucia /Bianchi/
+1 SEX F
+1 BIRT
+2 DATE 1912
+2 PLAC Genova, Liguria, Italia
+3 MAP
+4 LATI N44.4056
+4 LONG E8.9463
+1 OCCU Couturière
+1 DEAT
+2 DATE 1998
+2 PLAC Nice, Alpes-Maritimes, France
+3 MAP
+4 LATI N43.7102
+4 LONG E7.262
+1 OBJE
+2 FILE demo/portraits/a6.svg
+1 FAMS @F5@
+0 @a7@ INDI
+1 NAME Paul /Aubry/
 1 SEX M
 1 BIRT
 2 DATE 1910
 2 PLAC Nantes, Loire-Atlantique, France
 3 MAP
-4 LATI N47.218
-4 LONG W1.554
+4 LATI N47.2184
+4 LONG W1.5536
+1 OCCU Instituteur
 1 DEAT
-2 DATE 1979
+2 DATE 1970
 2 PLAC Nantes, Loire-Atlantique, France
 3 MAP
-4 LATI N47.218
-4 LONG W1.554
-1 FAMC @F8@
-1 FAMS @F3@
-0 @a2@ INDI
-1 NAME Jeanne /Bernard/
+4 LATI N47.2184
+4 LONG W1.5536
+1 OBJE
+2 FILE demo/portraits/a7.svg
+1 FAMS @F6@
+0 @a8@ INDI
+1 NAME Germaine /Roux/
 1 SEX F
 1 BIRT
-2 DATE 1913
+2 DATE 1914
 2 PLAC Nantes, Loire-Atlantique, France
 3 MAP
-4 LATI N47.218
-4 LONG W1.554
+4 LATI N47.2184
+4 LONG W1.5536
 1 DEAT
-2 DATE 1990
+2 DATE 2001
 2 PLAC Nantes, Loire-Atlantique, France
 3 MAP
-4 LATI N47.218
-4 LONG W1.554
-1 FAMS @F3@
-0 @a3@ INDI
-1 NAME Yann /Le Goff/
-1 SEX M
-1 BIRT
-2 DATE 1912
-2 PLAC Quimper, Finistère, France
-3 MAP
-4 LATI N47.996
-4 LONG W4.097
-1 DEAT
-2 DATE 1968
-2 PLAC Quimper, Finistère, France
-3 MAP
-4 LATI N47.996
-4 LONG W4.097
-1 FAMS @F4@
-0 @a5@ INDI
-1 NAME Joseph /Ferrer/
-1 SEX M
-1 BIRT
-2 DATE 1905
-2 PLAC Valencia, España
-3 MAP
-4 LATI N39.47
-4 LONG W0.376
-1 OCCU Épicier
-2 DATE 1932
-2 PLAC Oran, Algérie
-3 MAP
-4 LATI N35.697
-4 LONG W0.642
-1 DEAT
-2 DATE 1960
-2 PLAC Oran, Algérie
-3 MAP
-4 LATI N35.697
-4 LONG W0.642
-1 FAMC @F7@
-1 FAMS @F5@
-0 @a7@ INDI
-1 NAME Émile /Weber/
-1 SEX M
-1 BIRT
-2 DATE 1915
-2 PLAC Strasbourg, Bas-Rhin, France
-3 MAP
-4 LATI N48.573
-4 LONG E7.752
-1 DEAT
-2 DATE 1990
-2 PLAC Strasbourg, Bas-Rhin, France
-3 MAP
-4 LATI N48.573
-4 LONG E7.752
+4 LATI N47.2184
+4 LONG W1.5536
+1 OBJE
+2 FILE demo/portraits/a8.svg
 1 FAMS @F6@
-0 @b5@ INDI
-1 NAME Antonio /Ferrer/
+0 @b1@ INDI
+1 NAME Auguste /Martel/
+1 SEX M
+1 BIRT
+2 DATE 1873
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OCCU Marchand de vin
+1 RESI
+2 DATE 1908
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 86 rue Mouffetard
+1 DEAT
+2 DATE 1938
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+1 OBJE
+2 FILE demo/portraits/b1.svg
+1 FAMS @F7@
+1 FAMC @F11@
+0 @b2@ INDI
+1 NAME Louise /Perrin/
+1 SEX F
+1 BIRT
+2 DATE 1878
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OCCU Marchande des quatre saisons
+1 RESI
+2 DATE 1912
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+2 ADDR 81 rue Mouffetard
+1 DEAT
+2 DATE 1952
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
+1 OBJE
+2 FILE demo/portraits/b2.svg
+1 FAMS @F7@
+0 @b3@ INDI
+1 NAME Yves /Le Bihan/
 1 SEX M
 1 BIRT
 2 DATE 1876
-2 PLAC Valencia, España
+2 PLAC Pont-Croix, Finistère, France
 3 MAP
-4 LATI N39.47
-4 LONG W0.376
+4 LATI N48.0413
+4 LONG W4.4874
+1 OCCU Marin pêcheur
+1 RESI
+2 DATE 1902
+2 PLAC Douarnenez, Finistère, France
+3 MAP
+4 LATI N48.0917
+4 LONG W4.3286
+2 ADDR Quai du Port-Rhu
 1 DEAT
-2 DATE 1931
-2 PLAC Oran, Algérie
+2 DATE 1945
+2 PLAC Douarnenez, Finistère, France
 3 MAP
-4 LATI N35.697
-4 LONG W0.642
-1 FAMS @F7@
-0 @c1@ INDI
-1 NAME Pierre /Morel/
-1 SEX M
+4 LATI N48.0917
+4 LONG W4.3286
+1 OBJE
+2 FILE demo/portraits/b3.svg
+1 FAMS @F8@
+1 FAMC @F12@
+0 @b4@ INDI
+1 NAME Corentine /Kerloc’h/
+1 SEX F
 1 BIRT
-2 DATE 1824
+2 DATE 1881
 2 PLAC Quimper, Finistère, France
 3 MAP
 4 LATI N47.996
 4 LONG W4.097
-1 RESI
-2 DATE 1861
-2 PLAC Clisson, Loire-Atlantique, France
-3 MAP
-4 LATI N47.087
-4 LONG W1.282
+1 OCCU Dentellière
 1 DEAT
-2 DATE 1889
-2 PLAC Clisson, Loire-Atlantique, France
+2 DATE 1960
+2 PLAC Douarnenez, Finistère, France
 3 MAP
-4 LATI N47.087
-4 LONG W1.282
+4 LATI N48.0917
+4 LONG W4.3286
+1 OBJE
+2 FILE demo/portraits/b4.svg
 1 FAMS @F8@
+0 @b5@ INDI
+1 NAME Antoine /Weiss/
+1 SEX M
+1 BIRT
+2 DATE 1871
+2 PLAC Ribeauvillé, Haut-Rhin, France
+3 MAP
+4 LATI N48.195
+4 LONG E7.319
+1 OCCU Tonnelier
+1 DEAT
+2 DATE 1944
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+1 OBJE
+2 FILE demo/portraits/b5.svg
+1 FAMS @F9@
+0 @b6@ INDI
+1 NAME Salomé /Muller/
+1 SEX F
+1 BIRT
+2 DATE 1875
+2 PLAC Mulhouse, Haut-Rhin, France
+3 MAP
+4 LATI N47.7508
+4 LONG E7.3359
+1 OCCU Tisserande
+1 DEAT
+2 DATE 1950
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+1 OBJE
+2 FILE demo/portraits/b6.svg
+1 FAMS @F9@
+0 @b9@ INDI
+1 NAME Andrea /Ferrando/
+1 SEX M
+1 BIRT
+2 DATE 1880
+2 PLAC Savona, Liguria, Italia
+3 MAP
+4 LATI N44.3091
+4 LONG E8.4772
+1 OCCU Calfat
+1 DEAT
+2 DATE 1951
+2 PLAC Genova, Liguria, Italia
+3 MAP
+4 LATI N44.4056
+4 LONG E8.9463
+1 OBJE
+2 FILE demo/portraits/b9.svg
+1 FAMS @F10@
+0 @b10@ INDI
+1 NAME Rosa /Parodi/
+1 SEX F
+1 BIRT
+2 DATE 1884
+2 PLAC Savona, Liguria, Italia
+3 MAP
+4 LATI N44.3091
+4 LONG E8.4772
+1 DEAT
+2 DATE 1962
+2 PLAC Genova, Liguria, Italia
+3 MAP
+4 LATI N44.4056
+4 LONG E8.9463
+1 OBJE
+2 FILE demo/portraits/b10.svg
+1 FAMS @F10@
+0 @x1@ INDI
+1 NAME Émile /Martel/
+1 SEX M
+1 BIRT
+2 DATE 1899
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OCCU Pâtissier
+1 RESI
+2 DATE 1923
+2 PLAC New York, New York, USA
+3 MAP
+4 LATI N40.7128
+4 LONG W74.006
+2 ADDR Mulberry Street
+1 DEAT
+2 DATE 1968
+2 PLAC New York, New York, USA
+3 MAP
+4 LATI N40.7128
+4 LONG W74.006
+1 OBJE
+2 FILE demo/portraits/x1.svg
+1 FAMC @F7@
+0 @c1@ INDI
+1 NAME Pierre /Martel/
+1 SEX M
+1 BIRT
+2 DATE 1844
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OCCU Meunier
+1 DEAT
+2 DATE 1911
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OBJE
+2 FILE demo/portraits/c1.svg
+1 FAMS @F11@
+0 @c2@ INDI
+1 NAME Victoire /Lambert/
+1 SEX F
+1 BIRT
+2 DATE 1850
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 DEAT
+2 DATE 1921
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+1 OBJE
+2 FILE demo/portraits/c2.svg
+1 FAMS @F11@
+0 @c5@ INDI
+1 NAME Alain /Le Bihan/
+1 SEX M
+1 BIRT
+2 DATE 1848
+2 PLAC Pont-Croix, Finistère, France
+3 MAP
+4 LATI N48.0413
+4 LONG W4.4874
+1 OCCU Marin pêcheur
+1 DEAT
+2 DATE 1903
+2 PLAC Pont-Croix, Finistère, France
+3 MAP
+4 LATI N48.0413
+4 LONG W4.4874
+1 OBJE
+2 FILE demo/portraits/c5.svg
+1 FAMS @F12@
+0 @c6@ INDI
+1 NAME Marie-Jeanne /Guillou/
+1 SEX F
+1 BIRT
+2 DATE 1852
+2 PLAC Pont-Croix, Finistère, France
+3 MAP
+4 LATI N48.0413
+4 LONG W4.4874
+1 DEAT
+2 DATE 1924
+2 PLAC Douarnenez, Finistère, France
+3 MAP
+4 LATI N48.0917
+4 LONG W4.3286
+1 OBJE
+2 FILE demo/portraits/c6.svg
+1 FAMS @F12@
 0 @F0@ FAM
 1 HUSB @pa@
 1 WIFE @ma@
 1 CHIL @me@
+1 CHIL @bro@
+1 MARR
+2 DATE 1992
+2 PLAC Paris, Île-de-France, France
+3 MAP
+4 LATI N48.8566
+4 LONG E2.3522
 0 @F1@ FAM
 1 HUSB @g1@
 1 WIFE @g2@
 1 CHIL @pa@
 1 MARR
-2 DATE 1965
-2 PLAC Lyon, Rhône, France
+2 DATE 1958
+2 PLAC Paris, Île-de-France, France
 3 MAP
-4 LATI N45.758
-4 LONG E4.835
+4 LATI N48.8566
+4 LONG E2.3522
 0 @F2@ FAM
 1 HUSB @g3@
 1 WIFE @g4@
 1 CHIL @ma@
 1 MARR
-2 DATE 1968
+2 DATE 1964
 2 PLAC Marseille, Bouches-du-Rhône, France
 3 MAP
-4 LATI N43.296
-4 LONG E5.37
+4 LATI N43.2965
+4 LONG E5.3698
 0 @F3@ FAM
 1 HUSB @a1@
 1 WIFE @a2@
 1 CHIL @g1@
 1 MARR
-2 DATE 1936
-2 PLAC Nantes, Loire-Atlantique, France
+2 DATE 1927
+2 PLAC Paris, Île-de-France, France
 3 MAP
-4 LATI N47.218
-4 LONG W1.554
+4 LATI N48.8566
+4 LONG E2.3522
 0 @F4@ FAM
 1 HUSB @a3@
+1 WIFE @a4@
 1 CHIL @g2@
+1 MARR
+2 DATE 1932
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
 0 @F5@ FAM
 1 HUSB @a5@
+1 WIFE @a6@
 1 CHIL @g3@
 1 MARR
-2 DATE 1930
-2 PLAC Oran, Algérie
+2 DATE 1933
+2 PLAC Genova, Liguria, Italia
 3 MAP
-4 LATI N35.697
-4 LONG W0.642
+4 LATI N44.4056
+4 LONG E8.9463
 0 @F6@ FAM
 1 HUSB @a7@
+1 WIFE @a8@
 1 CHIL @g4@
 1 MARR
-2 DATE 1944
-2 PLAC Strasbourg, Bas-Rhin, France
-3 MAP
-4 LATI N48.573
-4 LONG E7.752
-0 @F7@ FAM
-1 HUSB @b5@
-1 CHIL @a5@
-1 MARR
-2 DATE 1903
-2 PLAC Valencia, España
-3 MAP
-4 LATI N39.47
-4 LONG W0.376
-0 @F8@ FAM
-1 HUSB @c1@
-1 CHIL @a1@
-1 MARR
-2 DATE 1848
+2 DATE 1938
 2 PLAC Nantes, Loire-Atlantique, France
 3 MAP
-4 LATI N47.218
-4 LONG W1.554
+4 LATI N47.2184
+4 LONG W1.5536
+0 @F7@ FAM
+1 HUSB @b1@
+1 WIFE @b2@
+1 CHIL @x1@
+1 CHIL @a1@
+1 MARR
+2 DATE 1897
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+0 @F8@ FAM
+1 HUSB @b3@
+1 WIFE @b4@
+1 CHIL @a2@
+1 MARR
+2 DATE 1902
+2 PLAC Douarnenez, Finistère, France
+3 MAP
+4 LATI N48.0917
+4 LONG W4.3286
+0 @F9@ FAM
+1 HUSB @b5@
+1 WIFE @b6@
+1 CHIL @a3@
+1 MARR
+2 DATE 1899
+2 PLAC Colmar, Haut-Rhin, France
+3 MAP
+4 LATI N48.0794
+4 LONG E7.3585
+0 @F10@ FAM
+1 HUSB @b9@
+1 WIFE @b10@
+1 CHIL @a5@
+1 MARR
+2 DATE 1905
+2 PLAC Savona, Liguria, Italia
+3 MAP
+4 LATI N44.3091
+4 LONG E8.4772
+0 @F11@ FAM
+1 HUSB @c1@
+1 WIFE @c2@
+1 CHIL @b1@
+1 MARR
+2 DATE 1870
+2 PLAC Meaux, Seine-et-Marne, France
+3 MAP
+4 LATI N48.9601
+4 LONG E2.8788
+0 @F12@ FAM
+1 HUSB @c5@
+1 WIFE @c6@
+1 CHIL @b3@
+1 MARR
+2 DATE 1873
+2 PLAC Pont-Croix, Finistère, France
+3 MAP
+4 LATI N48.0413
+4 LONG W4.4874
 0 TRLR

@@ -1,0 +1,15 @@
+name: My GEDCOM file is not read properly
+description: Places, dates, names or notes missing or wrong after import
+labels: [gedcom]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not attach your file.** Copy only a few lines and replace the names, dates and places with invented ones."
+  - type: input
+    attributes: { label: Genealogy software that exported the file, placeholder: "name and version" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What is missing or wrong }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: A few anonymised GEDCOM lines, render: text }

@@ -11,7 +11,7 @@ import { ancestors, defaultRoot, isLiving, journey, readable, photoAddress, ownP
 import { suggestPlaces } from '../src/notes';
 import { nearest } from '../src/sheet';
 
-const tree = parseGedcom(readFileSync('public/demo.ged', 'utf8'));
+const tree = parseGedcom(readFileSync('tests/fixtures/family.ged', 'utf8'));
 
 describe('gedcom', () => {
   it('reads people, families and coordinates', () => {
@@ -329,5 +329,25 @@ describe('the writing that is kept', () => {
   it('keeps the accented spelling', () => {
     const alias = harmonisePlaces(['Sete, France', 'Sete, France', 'Sète, 34200, France', '(port), Sète, France'], () => 0);
     expect(alias.get('Sete, France')).toBe('Sète, 34200, France');
+  });
+});
+
+describe('the demonstration family', () => {
+  const tree = parseGedcom(readFileSync('public/demo.ged', 'utf8'));
+  const people = [...tree.people.values()];
+
+  it('ships every picture it names', () => {
+    const photos: { place: string; address: string; file: string }[] = JSON.parse(readFileSync('public/demo/photos.json', 'utf8'));
+    for (const file of [...people.flatMap((p) => p.media), ...photos.map((p) => p.file)])
+      expect(readFileSync(`public/${file}`).length, file).toBeGreaterThan(100);
+    for (const photo of photos) {
+      const lived = people.some((p) => p.events.some((e) => e.address === photo.address && e.place === photo.place));
+      expect(lived, photo.address).toBe(true);
+    }
+  });
+
+  it('has several generations on every side', () => {
+    expect(people.length).toBeGreaterThan(25);
+    expect(ancestors(tree, defaultRoot(tree)!).length).toBeGreaterThan(15);
   });
 });

@@ -25,7 +25,8 @@ const THIS_YEAR = new Date().getFullYear();
 
 let settings: Settings = emptySettings();
 let tree: Tree | undefined;
-let photos: (Photo & { url: string })[] = [];
+/** `demo` marks the pictures of the demonstration family: shown from the site, never stored. */
+let photos: (Photo & { url: string; demo?: boolean })[] = [];
 let view: View = 'life';
 let personId = '';
 let step = Infinity;
@@ -594,6 +595,7 @@ async function openGedcom(text: string, demo = false) {
   message = '';
   keepStorage();
   await save();
+  await reloadPhotos();
   render();
 }
 
@@ -618,6 +620,13 @@ const openDemo = async () => openGedcom(await (await fetch('demo.ged')).text(), 
 async function reloadPhotos() {
   photos.forEach((p) => URL.revokeObjectURL(p.url));
   photos = (await allPhotos()).map((p) => ({ ...p, url: URL.createObjectURL(p.blob) }));
+  if (!settings.demo) return;
+  try {
+    const list: { place: string; address: string; caption: string; file: string }[] = await (await fetch('demo/photos.json')).json();
+    photos.push(...list.map(({ file, ...p }) => ({ ...p, url: file, blob: new Blob(), demo: true })));
+  } catch {
+    // The demonstration goes on without its photographs.
+  }
 }
 
 async function restore(file: File, ask = true): Promise<boolean> {
@@ -806,9 +815,11 @@ function lifeView(fit: boolean) {
     h('h2', {}, person.name),
     h('p', { class: 'muted' }, birth || death ? `${birth ?? '?'} – ${death ?? ''}` : ''));
 
+  const link = hidden().has(person.id) ? undefined : pictureLinks(person)[0];
+  const face = link ? h('img', { class: 'face', src: link, alt: '', referrerpolicy: 'no-referrer', onerror: () => face!.remove() }) : undefined;
   side.append(
     ...personSearch(person.id, (id) => { map?.stop(); back = undefined; personId = id; step = Infinity; render(); }),
-    summary,
+    face ? h('div', { class: 'identity' }, face, h('div', {}, summary)) : summary,
     ...jobs.map((j) => h('p', {}, `💼 ${j.detail ?? t('event.occupation')}`,
       h('span', { class: 'muted' }, j.year ? ` · ${j.year}` : ''))),
     h('h3', {}, t('life.title')),
@@ -1039,6 +1050,17 @@ function placesView(fit: boolean) {
   if (fit) map?.fit(rows.flatMap((r) => (r.at ? [r.at] : [])));
 }
 
+/**
+ * The pictures of a person that can be shown: web links of the file, and the drawings shipped with
+ * the demonstration. A file path of someone's own computer cannot be read by a web page.
+ */
+function pictureLinks(person: Person) {
+  return ownPictures(tree!, person).flatMap((m) => {
+    if (/^https?:\/\//i.test(m)) return [m.replace(/^http:/i, 'https:')];
+    return settings.demo && /^demo\/portraits\/\w+\.svg$/.test(m) ? [m] : [];
+  });
+}
+
 /* ---------- place panel ---------- */
 
 async function updatePhoto({ url: _, ...photo }: Photo & { url: string }) {
@@ -1235,8 +1257,10 @@ function renderPlace() {
     const who = h('p', { class: 'muted small' }, home
       ? `🏠 ${home.address} · ${home.people.map((x) => x.name).join(', ')}`
       : owner ? `👤 ${owner.name}` : t('photo.town'));
+    const picture = h('a', { href: p.url, target: '_blank' }, h('img', { src: p.url, alt: p.caption }));
+    if (p.demo) return h('figure', {}, picture, h('p', { class: 'small' }, p.caption), who);
     return h('figure', {},
-      h('a', { href: p.url, target: '_blank' }, h('img', { src: p.url, alt: p.caption })),
+      picture,
       h('button', { class: 'del', 'aria-label': t('place.delete'), onclick: async () => {
         if (!confirm(t('place.delete'))) return;
         await deletePhoto(p.id!);
@@ -1300,8 +1324,7 @@ function renderPlace() {
     else nearby();
   };
 
-  const portraits = (person && !hide.has(person.id) ? ownPictures(tree, person) : [])
-    .filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:'));
+  const portraits = person && !hide.has(person.id) ? pictureLinks(person) : [];
   const personBlock = portraits.length ? [
     h('h3', {}, `${t('person.pictures')} · ${person!.name}`),
     h('div', { class: 'photos' }, portraits.map((src) => {
@@ -1329,11 +1352,19 @@ function renderPlace() {
     const people = [...new Set(mentions.filter((m) => names.has(m.person.name)).map((m) => m.person))];
     return person ? keyOf(person) : people.length === 1 ? keyOf(people[0]) : undefined;
   };
+  // The pictures kept for an address come first under it, before the automatic views.
+  const sameAddress = (a: string, b: string) => words(a).join(' ') === words(b).join(' ');
+  const figuresAt = (a: string) => figures.filter((_, i) => { const home = concerned[i].home; return !!home && sameAddress(home.address, a); });
+  const elsewhere = figures.filter((_, i) => {
+    const home = concerned[i].home;
+    return !home || !addresses.slice(0, 3).some((x) => sameAddress(home.address, x.address));
+  });
   const addressBlock = ({ address: a, exact, names }: (typeof addresses)[number]) => [
     h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
       href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
     // Outside a journey, say whose address it is.
     person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
+    figuresAt(a).length ? h('div', { class: 'photos own' }, figuresAt(a)) : '',
     addressPictures(a, place, exact, ownerOf(names)),
     fileButton(`📁 ${t('place.addAt')}`, 'image/*', (file) => add(file, a), 'btn alt wide'),
   ];
@@ -1351,8 +1382,8 @@ function renderPlace() {
   // One button per destination: on a journey with an address, pictures go to the address.
   const toAddress = !!person && addresses.length > 0;
   if (figures.length || !toAddress) placePanel.append(
-    h('h3', {}, t('place.photos')),
-    h('div', { class: 'photos' }, figures),
+    !toAddress || elsewhere.length ? h('h3', {}, t('place.photos')) : '',
+    h('div', { class: 'photos' }, elsewhere),
     toAddress ? '' : fileButton(`📁 ${t(addresses.length ? 'place.addTown' : 'place.add')}`, 'image/*', add, 'btn'),
     h('p', { class: 'muted small' }, t(folderState === 'ready' && !settings.demo ? 'place.storedFolder' : 'place.stored')),
   );
@@ -1419,7 +1450,7 @@ function renderHeader() {
   overview.textContent = `⌖ ${t('map.overview')}`;
   grip.setAttribute('aria-label', t('panel.resize'));
   header.replaceChildren(
-    h('div', { class: 'card brand' }, 'Geneo', h('i', {}, 'Atlas')),
+    h('div', { class: 'card brand' }, h('img', { src: 'icon.svg', alt: '' }), h('span', {}, 'Geneo', h('i', {}, 'Atlas'))),
     h('nav', { class: 'card' }, views.map((v) => h('button', { class: v === view ? 'on' : '', onclick: () => setView(v) }, t(`nav.${v}`)))),
     h('div', { class: 'card tools' },
       h('button', { class: folderState === 'locked' || folderState === 'error' ? 'warn' : '', onclick: openFolder },

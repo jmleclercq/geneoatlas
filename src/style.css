@@ -9,7 +9,10 @@ a{color:inherit}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0002}
 header{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;z-index:7;pointer-events:none}
 header>*{pointer-events:auto}
-.brand{padding:10px 14px;font-weight:700;white-space:nowrap}.brand i{color:var(--accent);font-style:normal}
+.brand{display:flex;gap:8px;align-items:center;padding:8px 14px 8px 10px;font-weight:700;white-space:nowrap}.brand i{color:var(--accent);font-style:normal}
+.brand img{width:24px;height:24px}
+.identity{display:flex;gap:12px;align-items:center}.identity p{margin:2px 0}
+.face{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--line)}
 nav{display:flex;padding:4px;gap:2px}nav button{padding:7px 14px;border-radius:12px}
 nav button.on{background:var(--accent);color:#fff}
 .tools{margin-left:auto;display:flex;gap:4px;padding:4px;align-items:center}
@@ -63,7 +66,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .photos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .photos figure{position:relative}
 .photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
-.photos figure:has(textarea){grid-column:1/-1}
+.photos figure:has(textarea),.photos.own figure{grid-column:1/-1}
 .photos figure textarea{width:100%;margin-top:4px;font:12px/1.35 system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;resize:vertical}
 .del{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:8px;padding:0 7px}
 .pin{min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid #fff;display:grid;place-items:center;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0005}
@@ -86,7 +89,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px;margin:18px 0}
 .drop p{margin-bottom:12px}
 @media(max-width:760px){
-  header{flex-wrap:wrap;top:8px;left:8px;right:8px;gap:6px}.brand{display:none}
+  header{flex-wrap:wrap;top:8px;left:8px;right:8px;gap:6px}.brand{padding:6px}.brand span{display:none}
   nav{order:2;width:100%;justify-content:space-around}
   #side,#place{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:var(--sheet,45dvh);padding-top:22px}
   #grip{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sheet,45dvh) - 30px);width:96px;height:30px;z-index:8;touch-action:none;cursor:ns-resize}

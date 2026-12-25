@@ -1,0 +1,14 @@
+name: Something does not work
+description: A bug in the application
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for testing! **Never attach a real GEDCOM file**: it contains personal data."
+  - type: textarea
+    attributes: { label: What happened, description: "What you did, what you saw, what you expected." }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Device and browser, placeholder: "Android phone, Chrome" }
+  - type: input
+    attributes: { label: Version, placeholder: "1.0.0, or the online demo" }

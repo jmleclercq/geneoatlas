@@ -14,6 +14,8 @@ There is no application server: the only server code is an optional helper for t
 | `src/model.ts` | Life journey, ancestors, places, living people |
 | `src/notes.ts` | Finds residences and birth places in notes |
 | `src/sheet.ts` | Height of the panel on a phone |
+| `scripts/make-demo.mjs` | Writes the demonstration family, its portraits and its photo list (`public/demo*`) |
+| `.github/workflows/pages.yml` | Publishes the demonstration to GitHub Pages (skipped while the repository is private) |
 | `src/geo.ts` | Geocoding and address search, distances, route curve |
 | `src/around.ts` | Pictures of one address: matching, aerial view, street photo |
 | `src/map.ts` | Map, markers, walking character |

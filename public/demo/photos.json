@@ -1,0 +1,38 @@
+[
+  {
+    "place": "Paris, Île-de-France, France",
+    "address": "28 rue des Blancs-Manteaux",
+    "caption": "28 rue des Blancs-Manteaux · Eugène Atget",
+    "file": "demo/photos/blancs-manteaux.jpg"
+  },
+  {
+    "place": "Paris, Île-de-France, France",
+    "address": "48 rue Descartes",
+    "caption": "48 rue Descartes · Eugène Atget",
+    "file": "demo/photos/descartes.jpg"
+  },
+  {
+    "place": "Paris, Île-de-France, France",
+    "address": "63 rue de Sèvres",
+    "caption": "63 rue de Sèvres · Eugène Atget",
+    "file": "demo/photos/sevres.jpg"
+  },
+  {
+    "place": "Paris, Île-de-France, France",
+    "address": "67 rue de Turenne",
+    "caption": "67 rue de Turenne · Eugène Atget",
+    "file": "demo/photos/turenne.jpg"
+  },
+  {
+    "place": "Paris, Île-de-France, France",
+    "address": "81 rue Mouffetard",
+    "caption": "81 rue Mouffetard · Eugène Atget",
+    "file": "demo/photos/mouffetard-81.jpg"
+  },
+  {
+    "place": "Paris, Île-de-France, France",
+    "address": "86 rue Mouffetard",
+    "caption": "86 rue Mouffetard · Eugène Atget",
+    "file": "demo/photos/mouffetard-86.jpg"
+  }
+]

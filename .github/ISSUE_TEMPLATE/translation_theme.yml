@@ -1,0 +1,10 @@
+name: A translation or a theme
+description: Offer a language file or a theme file
+labels: [contribution]
+body:
+  - type: markdown
+    attributes:
+      value: "See CONTRIBUTING.md. Attach your JSON file, or open a pull request directly."
+  - type: textarea
+    attributes: { label: Your file and a few words about it }
+    validations: { required: true }

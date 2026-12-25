@@ -3,6 +3,13 @@
 Everything in the repository (code, comments, issues, pull requests) is written in English.
 **Never** share a real GEDCOM file or screenshots showing living people: use `public/demo.ged`.
 
+Contributions are accepted under the licence of the project, [PolyForm Noncommercial 1.0.0](LICENSE).
+
+## Test it
+The most useful help: load your own GEDCOM file and report what is missing or odd, with the name of the software
+that exported it. The demonstration family lives in `scripts/make-demo.mjs`; change it there, then run
+`node scripts/make-demo.mjs`.
+
 ## Translate the application
 1. Copy `src/locales/en.json` to `src/locales/<code>.json` (`de.json`, `it.json`, `pt.json`…).
 2. Set `meta.code` to the same code and `meta.name` to the language's own name.

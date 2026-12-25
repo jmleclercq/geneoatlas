@@ -12,7 +12,11 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 
 ## 3. Forme technique
 
-Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les photos restent sur l'appareil. Détails : [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md). Une démo publique avec une famille fictive est prévue une fois le dépôt public.
+Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les photos restent sur l'appareil. Détails : [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md). La démonstration publique est publiée sur GitHub Pages à chaque mise à jour, dès que le dépôt est public ; `?demo` l’ouvre directement.
+
+### Démonstration
+- Une famille inventée de 29 personnes, des portraits dessinés (jamais des photos de personnes réelles présentées comme des ancêtres), des adresses réelles à Paris avec des photos d’Eugène Atget (domaine public, créditées).
+- Les images de la démonstration sont lues depuis le site : elles ne sont jamais écrites dans les données de l’utilisateur.
 
 ## 4. Fonctions de la version 1
 
@@ -67,7 +71,7 @@ L'application accepte les fichiers peu renseignés (des noms et quelques lieux) 
 - La lignée part de la personne consultée dans son parcours, jamais d'une personne vivante masquée.
 
 ### Panneaux
-- À droite : l'adresse et sa vue, puis les photos de l'utilisateur ; les autres images (Wikimedia, sites externes) et les personnes passées là sont repliées. Elles s'ouvrent quand il n'y a pas d'adresse à montrer (images) ou hors d'un parcours (personnes).
+- À droite : l'adresse, les photos de l'utilisateur prises à cette adresse puis ses vues automatiques, ensuite les autres photos ; les autres images (Wikimedia, sites externes) et les personnes passées là sont repliées. Elles s'ouvrent quand il n'y a pas d'adresse à montrer (images) ou hors d'un parcours (personnes).
 - Une image du GEDCOM n'est montrée que si son fichier est propre à une personne : un fichier partagé par plusieurs est une image par défaut.
 - La liste des lieux s'ouvre quand il n'y a rien à corriger, et se parcourt par une recherche.
 
