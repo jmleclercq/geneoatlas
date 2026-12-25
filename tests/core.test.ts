@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decode, parseDate, parseGedcom } from '../src/gedcom';
 import { cleanPlace, pickResult, queriesFor, type LonLat } from '../src/geo';
-import { ancestors, defaultRoot, isLiving, journey, readable } from '../src/model';
+import { ancestors, defaultRoot, isLiving, journey, readable, photoAddress } from '../src/model';
 import { suggestPlaces } from '../src/notes';
 
 const tree = parseGedcom(readFileSync('public/demo.ged', 'utf8'));
@@ -139,6 +139,18 @@ describe('places on screen', () => {
   it('drops empty fields and spaces the commas', () => {
     expect(readable('Lyon,69000,Rhône,FRANCE,')).toBe('Lyon, 69000, Rhône, FRANCE');
     expect(readable(', Pau, , FRANCE')).toBe('Pau, FRANCE');
+  });
+});
+
+describe('pictures of an address', () => {
+  const [first, second, other] = [...tree.people.values()];
+  const at = (person: typeof first, address: string) => ({ person, event: { type: 'residence' as const, sort: 0, address } });
+  const mentions = [at(first, '3 rue Neuve'), at(second, '3 Rue Neuve'), at(other, 'place du Marché')];
+
+  it('concern whoever lived there, not the whole town', () => {
+    expect(photoAddress({ address: '3 rue Neuve', caption: '' }, mentions)?.people).toEqual([first, second]);
+    expect(photoAddress({ caption: 'place du Marché · Vue du ciel' }, mentions)?.people).toEqual([other]);
+    expect(photoAddress({ caption: 'Mairie' }, mentions)).toBeUndefined();
   });
 });
 

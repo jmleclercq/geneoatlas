@@ -10,6 +10,8 @@ export interface Photo {
   uid?: string;
   /** "id|name" of the person the picture is attached to in the GEDCOM. */
   person?: string;
+  /** The address it shows: it then concerns whoever lived there. */
+  address?: string;
 }
 
 /** A place the user accepted from a note. */

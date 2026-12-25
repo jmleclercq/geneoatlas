@@ -1,3 +1,4 @@
+import { words } from './around';
 import { cleanPlace } from './geo';
 import type { LifeEvent, Person, Tree } from './types';
 
@@ -203,6 +204,17 @@ export function originOf(p: Person): LifeEvent | undefined {
 }
 
 export interface PlaceMention { person: Person; event: LifeEvent }
+
+/**
+ * The address a picture shows and who lived there, among the mentions of its town. Pictures saved
+ * before the address was recorded have it at the start of their caption.
+ */
+export function photoAddress(photo: { address?: string; caption: string }, mentions: PlaceMention[]) {
+  const plain = (s: string) => words(s).join(' ');
+  const wanted = plain(photo.address ?? photo.caption.split(' · ')[0]);
+  const there = wanted ? mentions.filter((m) => m.event.address && plain(m.event.address) === wanted) : [];
+  return there.length ? { address: there[0].event.address!, people: [...new Set(there.map((m) => m.person))] } : undefined;
+}
 
 /** Every event of every visible person, grouped by place name. */
 export function byPlace(tree: Tree, hidden: Set<string>, until = Infinity): Map<string, PlaceMention[]> {

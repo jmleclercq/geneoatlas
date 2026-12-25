@@ -48,6 +48,7 @@ Light, dark and parchment themes; custom themes from a JSON file.
 
 ### Saving and reuse
 - The user chooses where to work, a folder on the computer or the browser only: asked once when a first GEDCOM is opened (only where a folder is possible), shown by the button at the top, and changeable there at any time; leaving the folder erases nothing in it.
+- A picture is never attached by picking a name in a list: a picture of an address concerns those who lived there, one added from a journey concerns that person, the others are pictures of the town.
 - Everything is also kept in the browser. Saving and resuming are in the Folder window: without a work folder, the work can be saved to one file and resumed, also on another device; with a folder, saving is automatic and only resuming is offered.
 - Work folder: the list of changes to enter by hand in the genealogy software (Markdown, one box per change), and photos; the application’s own files (backups) are kept apart in `geneoatlas-data/`, with a short explanation file. The notes and that file are written in the language of the interface, and rewritten when it changes. The application never writes a GEDCOM file. ZIP export everywhere; automatic folder when run locally (any browser) or on Chrome and Edge.
 - Nothing guessed by the application is written in the exported files.

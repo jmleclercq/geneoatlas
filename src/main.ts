@@ -11,7 +11,7 @@ import { viewId, aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, 
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
-import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces, readable } from './model';
+import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces, readable, photoAddress } from './model';
 import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
 import type { Family, LifeEvent, Person, Tree } from './types';
@@ -300,7 +300,10 @@ async function workFiles(): Promise<WorkFile[]> {
     edits: settings.edits, added: settings.added, t,
     keyOf: (id) => keys.get(id)!,
     places: placeAlias,
-    photos: named,
+    photos: named.flatMap((p) => {
+      const home = photoAddress(p, byPlace(tree!, new Set()).get(placeAlias.get(p.place) ?? p.place) ?? []);
+      return home ? home.people.map((x) => ({ ...p, person: keyOf(x) })) : [p];
+    }),
   });
   return [
     { path: 'geneoatlas-notes.md', blob: new Blob(['\uFEFF', notes]) },
@@ -675,7 +678,8 @@ const pin = (label: string | number, colour?: string) =>
 const placePin = (place: string, at: LonLat, el: HTMLElement): Pin => {
   el.title = readable(place);
   el.dataset.place = place;
-  el.classList.toggle('here', place === openPlace);
+  // On a journey several homes share a town: the timeline already tells which one is chosen.
+  el.classList.toggle('here', view !== 'life' && place === openPlace);
   el.addEventListener('click', (e) => { e.stopPropagation(); showPlace(place); });
   return { at, el };
 };
@@ -1023,7 +1027,7 @@ function addressPictures(address: string, place: string, exact?: LonLat, owner?:
     const box = figure(src, href, caption, aerial ? 'aerial' : '');
     box.append(h('button', { class: 'btn alt wide keep', 'data-view': viewId(src), onclick: (click: Event) => {
       (click.currentTarget as HTMLButtonElement).disabled = true;
-      keepView(src, aerial, { place, caption: `${address} · ${caption}`, uid: viewId(src), person: owner });
+      keepView(src, aerial, { place, caption: `${address} · ${caption}`, uid: viewId(src), person: owner, address });
     } }));
     return h('div', { class: 'main-view' }, box);
   };
@@ -1073,7 +1077,7 @@ function markSaved(root: HTMLElement) {
 }
 
 /** Saves a view among the photos, hence into the work folder. */
-async function keepView(src: string, aerial: boolean, photo: { place: string; caption: string; uid: string; person?: string }) {
+async function keepView(src: string, aerial: boolean, photo: { place: string; caption: string; uid: string; person?: string; address?: string }) {
   try {
     const res = await fetch(src, { cache: 'reload', referrerPolicy: 'no-referrer' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1135,7 +1139,7 @@ function renderPlace() {
   placePanel.replaceChildren();
   // Among identical dots, the place on screen stands out and shows its name.
   for (const el of document.querySelectorAll<HTMLElement>('.maplibregl-marker[data-place]')) {
-    el.classList.toggle('here', el.dataset.place === openPlace);
+    el.classList.toggle('here', view !== 'life' && el.dataset.place === openPlace);
   }
   if (!openPlace || !tree) return;
   const place = openPlace;
@@ -1146,10 +1150,10 @@ function renderPlace() {
   const person = view === 'life' ? tree.people.get(personId) : undefined;
   const own = person ? mentions.filter((m) => m.person.id === person.id) : mentions;
 
-  const add = async (file: File) => {
+  const add = async (file: File, address?: string) => {
     try {
       keepStorage();
-      await putPhoto({ place, blob: await shrink(file), caption: '', uid: Date.now().toString(36) });
+      await putPhoto({ place, blob: await shrink(file), caption: '', uid: Date.now().toString(36), address, person: person && keyOf(person) });
       syncSoon();
       await reloadPhotos();
       renderPlace();
@@ -1158,14 +1162,21 @@ function renderPlace() {
     }
   };
 
-  const figures = photos.filter((p) => (placeAlias.get(p.place) ?? p.place) === place && (!person || !p.person || p.person === keyOf(person))).map((p) => {
+  // On a journey: the pictures of this person's addresses, their own, and those of the town.
+  const concerned = photos.filter((p) => (placeAlias.get(p.place) ?? p.place) === place).flatMap((p) => {
+    const home = photoAddress(p, mentions);
+    const shown = !person || (home ? home.people.includes(person) : !p.person || p.person === keyOf(person));
+    return shown ? [{ p, home }] : [];
+  });
+  const figures = concerned.map(({ p, home }) => {
     const caption = h('input', {
       type: 'text', value: p.caption, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
       onchange: async () => { p.caption = caption.value; await updatePhoto(p); },
     });
-    const people = [...new Set(mentions.map((m) => m.person))];
-    const who = select([['', t('photo.nobody')], ...people.map((x) => [keyOf(x), x.name] as [string, string])], p.person ?? '',
-      (v) => { p.person = v || undefined; updatePhoto(p); }, t('photo.person'));
+    const owner = mentions.find((m) => keyOf(m.person) === p.person)?.person;
+    const who = h('p', { class: 'muted small' }, home
+      ? `🏠 ${home.address} · ${home.people.map((x) => x.name).join(', ')}`
+      : owner ? `👤 ${owner.name}` : t('photo.town'));
     return h('figure', {},
       h('a', { href: p.url, target: '_blank' }, h('img', { src: p.url, alt: p.caption })),
       h('button', { class: 'del', 'aria-label': t('place.delete'), onclick: async () => {
@@ -1265,6 +1276,7 @@ function renderPlace() {
     // Outside a journey, say whose address it is.
     person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
     addressPictures(a, place, exact, ownerOf(names)),
+    fileButton(`📁 ${t('place.addAt')}`, 'image/*', (file) => add(file, a), 'btn alt wide'),
   ];
   // Pictures are fetched for the first addresses; the others on demand.
   const others = addresses.length > 3 ? h('button', { class: 'btn alt wide', onclick: (click: Event) => {
