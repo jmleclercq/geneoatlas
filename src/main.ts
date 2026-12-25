@@ -11,7 +11,7 @@ import { viewId, aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, 
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
-import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces, readable, photoAddress } from './model';
+import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces, readable, photoAddress, ownPictures } from './model';
 import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
 import type { Family, LifeEvent, Person, Tree } from './types';
@@ -47,7 +47,7 @@ let panelFor = '';
 /** Each writing of a place in the file or the additions, and the one the application uses. */
 let placeAlias = new Map<string, string>();
 /** Groups of the place list that are unfolded. */
-const openGroups = new Set(['pending', 'doubtful']);
+const folded = new Map<string, boolean>();
 /** Address form waiting for a click on the map. */
 let pointing: ((at: LonLat) => void) | undefined;
 /** Exact position of the selected step, to look for pictures around the house. */
@@ -450,10 +450,13 @@ function renderFolder() {
   if (settings.demo) parts.push(h('p', { class: 'notice' }, t('folder.demo')));
   if (server) {
     const path = h('input', { type: 'text', value: server.path ?? server.suggestion });
-    parts.push(
+    const choose = [
       h('label', { class: 'field' }, t('folder.path'), path),
       h('button', { class: 'btn wide', onclick: () => chooseServerFolder(path.value) }, t('folder.use')),
-      h('p', { class: 'muted small' }, t('folder.server')));
+      h('p', { class: 'muted small' }, t('folder.server')),
+    ];
+    if (folderState === 'ready') parts.push(foldable('folder-change', t('folder.change'), false, choose));
+    else parts.push(...choose);
   } else if (picker) {
     parts.push(
       folderState === 'locked' || folderState === 'error'
@@ -463,14 +466,14 @@ function renderFolder() {
     parts.push(h('p', { class: 'muted' }, t('folder.unsupported')));
   }
   parts.push(
-    h('p', { class: 'muted small' }, t('folder.content')),
+    foldable('folder-content', t('folder.what'), false, [h('p', { class: 'muted small' }, t('folder.content'))]),
     // A file to carry away is only needed when nothing is saved automatically.
     tree && (folderState !== 'ready' || settings.demo)
       ? h('button', { class: 'btn alt wide', onclick: saveToFile }, t('folder.save')) : '',
     fileButton(t('folder.resume'), '.json', (f) => { folderDialog.close(); restore(f); }, 'btn alt wide'),
     tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '',
-    target ? h('button', { class: 'btn alt wide', onclick: useBrowserOnly }, `💾 ${t('storage.leave')}`) : '',
-    target ? h('p', { class: 'muted small' }, t('storage.leaveHint')) : '');
+    // What leaving the folder does is said on the button itself, when pointed at.
+    target ? h('button', { class: 'btn alt wide', title: t('storage.leaveHint'), onclick: useBrowserOnly }, `💾 ${t('storage.leave')}`) : '');
   folderDialog.replaceChildren(...parts);
 }
 
@@ -806,14 +809,17 @@ function lifeView(fit: boolean) {
       h('span', { class: 'muted' }, j.year ? ` · ${j.year}` : ''))),
     h('h3', {}, t('life.title')),
     ...(stops.length ? rows : [h('p', { class: 'muted' }, t('life.empty'))]),
-    stops.some((s) => s.from) ? h('button', { class: 'btn', onclick: () => play(stops) }, `▶ ${t('life.play')}`) : '',
-    ' ',
+    h('div', { class: 'timeline-actions' },
+      stops.some((s) => s.from) ? h('button', { class: 'btn', onclick: () => play(stops) }, `▶ ${t('life.play')}`) : '',
+      editing === 'new'
+        ? ''
+        : h('button', { class: 'btn alt', onclick: () => { editing = 'new'; renderSide(false); } }, `➕ ${t('home.add')}`)),
     editing === 'new'
       ? homeForm({}, true, (v) => {
           (settings.added[keyOf(person!)] ??= []).push({ type: 'residence', note: '', ...v });
           changed();
         })
-      : h('button', { class: 'btn alt', onclick: () => { editing = 'new'; renderSide(false); } }, `➕ ${t('home.add')}`),
+      : '',
   );
   if (undated.length) {
     side.append(h('h3', {}, t('home.undated')), h('p', { class: 'muted small' }, t('home.undatedHelp')),
@@ -971,6 +977,8 @@ function townsView(fit: boolean) {
   fill(fit);
 }
 
+const plainText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
 function placesView(fit: boolean) {
   const rows = [...placeCoords()].map(([place, at]) => {
     const entry = settings.geo[place];
@@ -981,8 +989,8 @@ function placesView(fit: boolean) {
   const set = (place: string, value: Settings['geo'][string]) => { settings.geo[place] = value; save(); renderSide(); };
   const line = ({ place, at, entry, status }: (typeof rows)[number]) => h('div', { class: 'place-row' },
     h('button', { class: 'row', onclick: () => { if (at) map?.flyTo(at); showPlace(place); } },
-      h('span', {}, readable(place), h('br'),
-        h('span', { class: `muted status-${status}` }, t(`places.${status}`), entry?.label && status === 'uncertain' ? ` → ${entry.label}` : ''))),
+      h('span', {}, readable(place),
+        status === 'ok' ? '' : h('span', { class: `muted block status-${status}` }, t(`places.${status}`), entry?.label && status === 'uncertain' ? ` → ${entry.label}` : ''))),
     status !== 'ok' && h('div', { class: 'actions' },
       h('button', { class: 'btn alt', onclick: () => { picking = place; renderSide(false); } }, t('places.pick')),
       h('button', { class: 'btn alt', onclick: async () => {
@@ -997,16 +1005,30 @@ function placesView(fit: boolean) {
     { id: 'doubtful', statuses: ['notfound', 'uncertain'] },
     { id: 'located', statuses: ['manual', 'ok'] },
   ];
-  side.append(h('h2', {}, t('places.title')), ...groups.map(({ id, statuses }) => {
+  const nothingToFix = rows.every((r) => r.status === 'ok' || r.status === 'manual');
+  const boxes = groups.flatMap(({ id, statuses }) => {
     const members = rows.filter((r) => statuses.includes(r.status));
-    if (!members.length) return '';
-    const group = h('details', { class: 'block-details', open: openGroups.has(id) },
-      h('summary', {}, `${t(`places.group.${id}`)} (${members.length})`),
+    if (!members.length) return [];
+    const lines = members.map((r) => ({ name: plainText(r.place), el: line(r) }));
+    const box = foldable(id, `${t(`places.group.${id}`)} (${members.length})`, id !== 'located' || nothingToFix, [
       id === 'doubtful' ? h('button', { class: 'btn alt wide', onclick: () => locatePlaces(true) }, t('places.retry')) : '',
-      ...members.map(line));
-    group.addEventListener('toggle', () => { if (group.open) openGroups.add(id); else openGroups.delete(id); });
-    return group;
-  }).filter((x): x is HTMLDetailsElement => x !== ''));
+      ...lines.map((l) => l.el),
+    ]);
+    return [{ id, box, lines, openByDefault: id !== 'located' || nothingToFix }];
+  });
+  const search = h('input', {
+    type: 'search', placeholder: t('places.filter'), 'aria-label': t('places.filter'),
+    oninput: () => {
+      const wanted = plainText(search.value);
+      for (const { id, box, lines, openByDefault } of boxes) {
+        let found = 0;
+        for (const l of lines) { l.el.hidden = !l.name.includes(wanted); if (!l.el.hidden) found++; }
+        box.hidden = !found;
+        box.open = wanted ? true : folded.get(id) ?? openByDefault;
+      }
+    },
+  });
+  side.append(h('h2', {}, t('places.title')), search, ...boxes.map((x) => x.box));
 
   map?.setLines([]);
   map?.setPins(rows.flatMap((r) => (r.at ? [placePin(r.place, r.at, pin('•'))] : [])));
@@ -1018,6 +1040,18 @@ function placesView(fit: boolean) {
 async function updatePhoto({ url: _, ...photo }: Photo & { url: string }) {
   await putPhoto(photo);
   syncSoon();
+}
+
+/** A part of a panel that can be folded; `load` runs the first time it is open. */
+function foldable(id: string, title: string, openByDefault: boolean, children: (Node | string)[], load?: () => void) {
+  let loaded = false;
+  const fill = () => { if (box.open && !loaded) { loaded = true; load?.(); } };
+  const box: HTMLDetailsElement = h('details', { class: 'block-details', open: folded.get(id) ?? openByDefault },
+    h('summary', {}, title), ...children);
+  box.querySelector('summary')!.addEventListener('click', () => folded.set(id, !box.open));
+  box.addEventListener('toggle', fill);
+  fill();
+  return box;
 }
 
 function showPlace(place: string) {
@@ -1255,14 +1289,15 @@ function renderPlace() {
     ].map(([name, href]) => h('a', { class: 'btn alt', href, target: '_blank', rel: 'noopener noreferrer' }, `${name} ↗`));
   };
 
-  if (around) {
+  const loadNearby = () => {
+    if (!around) return;
     const cached = townPictures.get(String(around));
     if (cached) commons.replaceChildren(...cached);
     else nearby();
-  }
+  };
 
-  const portraits = [...new Set((person && !hide.has(person.id) ? person.media : [])
-    .filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:')))];
+  const portraits = (person && !hide.has(person.id) ? ownPictures(tree, person) : [])
+    .filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:'));
   const personBlock = portraits.length ? [
     h('h3', {}, `${t('person.pictures')} · ${person!.name}`),
     h('div', { class: 'photos' }, portraits.map((src) => {
@@ -1306,7 +1341,6 @@ function renderPlace() {
     h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => { openPlace = undefined; renderPlace(); } }, '✕'),
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, readable(place)),
-    ...personBlock,
     ...addresses.slice(0, 3).flatMap(addressBlock),
     others,
   );
@@ -1318,22 +1352,24 @@ function renderPlace() {
     toAddress ? '' : fileButton(`📁 ${t(addresses.length ? 'place.addTown' : 'place.add')}`, 'image/*', add, 'btn'),
     h('p', { class: 'muted small' }, t(folderState === 'ready' && !settings.demo ? 'place.storedFolder' : 'place.stored')),
   );
+  const passed = [...new Set(mentions.map((m) => m.person))];
   placePanel.append(
-    h('h3', {}, around ? t('place.townViews') : t('place.more')),
-    h('button', { class: 'btn alt wide', onclick: byName }, `🕰 ${t('place.commonsName')}`),
-    commons,
-    h('div', { class: 'links' }, searchLinks()),
-    at ? h('a', { class: 'btn alt wide', target: '_blank', rel: 'noopener noreferrer',
-      href: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${at[1]},${at[0]}` }, `🚶 ${t('place.street')}`) : '',
-  );
-  placePanel.append(
-    h('h3', {}, t('place.people')),
-    ...[...new Set(mentions.map((m) => m.person))].map((person) => h('button', { class: 'row person', onclick: () => openPerson(person.id, place) },
+    ...personBlock,
+    // Without an address to show, the views of the town are the only pictures: leave them open.
+    foldable('more', t('place.more'), !addresses.length, [
+      h('button', { class: 'btn alt wide', onclick: byName }, `🕰 ${t('place.commonsName')}`),
+      commons,
+      h('div', { class: 'links' }, searchLinks()),
+      at ? h('a', { class: 'btn alt wide', target: '_blank', rel: 'noopener noreferrer',
+        href: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${at[1]},${at[0]}` }, `🚶 ${t('place.street')}`) : '',
+    ], loadNearby),
+    foldable(`people-${view === 'life' ? 'life' : 'other'}`, `${t('place.people')} (${passed.length})`, view !== 'life',
+      passed.map((person) => h('button', { class: 'row person', onclick: () => openPerson(person.id, place) },
       h('span', { class: 'grow' }, h('strong', {}, person.name),
         ...mentions.filter((m) => m.person === person).map((m) => h('span', { class: 'muted block' },
           [m.event.year ?? '—', m.event.type === 'occupation' && m.event.detail ? m.event.detail : t(`event.${m.event.type}`), m.event.address]
             .filter(Boolean).join(' · ')))),
-      h('span', { class: 'muted' }, '›'))),
+      h('span', { class: 'muted' }, '›')))),
   );
 }
 

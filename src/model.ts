@@ -203,6 +203,16 @@ export function originOf(p: Person): LifeEvent | undefined {
   return p.events.find((e) => e.type === 'birth' && e.place) ?? sortEvents(p.events).find((e) => e.place);
 }
 
+/**
+ * The pictures that are this person's own. A file attached to several people is a placeholder
+ * (a silhouette put by the software or the site), not their photo.
+ */
+export function ownPictures(tree: Tree, person: Person) {
+  const shared = new Set<string>();
+  for (const other of tree.people.values()) if (other !== person) other.media.forEach((m) => shared.add(m));
+  return [...new Set(person.media)].filter((m) => !shared.has(m));
+}
+
 export interface PlaceMention { person: Person; event: LifeEvent }
 
 /**

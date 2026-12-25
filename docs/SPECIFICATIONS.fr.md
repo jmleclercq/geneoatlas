@@ -66,6 +66,11 @@ L'application accepte les fichiers peu renseignés (des noms et quelques lieux) 
 - Les points qui se cacheraient sont regroupés : les numéros d'un parcours s'écrivent ensemble, les autres points disent combien ils en représentent en plus ; un clic zoome pour les distinguer.
 - La lignée part de la personne consultée dans son parcours, jamais d'une personne vivante masquée.
 
+### Panneaux
+- À droite : l'adresse et sa vue, puis les photos de l'utilisateur ; les autres images (Wikimedia, sites externes) et les personnes passées là sont repliées. Elles s'ouvrent quand il n'y a pas d'adresse à montrer (images) ou hors d'un parcours (personnes).
+- Une image du GEDCOM n'est montrée que si son fichier est propre à une personne : un fichier partagé par plusieurs est une image par défaut.
+- La liste des lieux s'ouvre quand il n'y a rien à corriger, et se parcourt par une recherche.
+
 ## 5. Hors périmètre
 
 - Partage en ligne (la copie d'écran suffit).

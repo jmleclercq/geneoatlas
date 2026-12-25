@@ -65,6 +65,11 @@ The application accepts sparse files (names and a few places) as well as detaile
 - Points that would hide one another are grouped: the numbers of a journey are written together, other points say how many more they stand for; a click zooms in to tell them apart.
 - The lineage starts from the person looked at on their journey, never from a masked living person.
 
+### Panels
+- On the right: the address and its view, then the user’s photos; other pictures (Wikimedia, external sites) and the people who passed there are folded. They are open when there is no address to show (pictures) or outside a journey (people).
+- A picture of the GEDCOM is shown only when its file belongs to one person: a file shared by several is a placeholder.
+- The list of places opens when there is nothing to fix, and can be searched.
+
 ## Out of scope
 Online sharing, editing relationships or names.
 

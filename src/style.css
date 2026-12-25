@@ -63,6 +63,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .photos figure input{margin-top:4px;font-size:12px;padding:4px 6px}
 .del{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:8px;padding:0 7px}
 .pin{min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid #fff;display:grid;place-items:center;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0005}
+.timeline-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+#side h2+input[type=search]{margin:8px 0 4px}
 .maplibregl-marker.here{z-index:5}
 .maplibregl-marker.covered{visibility:hidden}
 .pin.joined{border-radius:16px;padding:0 6px;font-size:13px}
