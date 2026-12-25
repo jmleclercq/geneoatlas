@@ -63,42 +63,10 @@ const box = ([lon, lat]: LonLat, halfWidth: number, halfHeight: number) => {
   return [lon - dx, lat - dy, lon + dx, lat + dy].join(',');
 };
 
-export interface Period { end: number; layer: string; name: string }
-
-/** IGN aerial coverage of France, oldest first. Nothing exists before 1950. */
-export const PERIODS: Period[] = [
-  { end: 1965, layer: '.1950-1965', name: '1950-1965' },
-  { end: 1980, layer: '.1965-1980', name: '1965-1980' },
-  { end: 1995, layer: '.1980-1995', name: '1980-1995' },
-  { end: 2005, layer: '2000-2005', name: '2000-2005' },
-  { end: 2010, layer: '2006-2010', name: '2006-2010' },
-  { end: 2015, layer: '2011-2015', name: '2011-2015' },
-  { end: 2020, layer: '2016-2020', name: '2016-2020' },
-  { end: 2023, layer: '2021-2023', name: '2021-2023' },
-  { end: Infinity, layer: '', name: '2024+' },
-];
-
-/** The period of an event, then the later ones: a view taken before the event would be misleading. */
-export const periodsFrom = (year?: number) => (year ? PERIODS.filter((p) => year <= p.end) : PERIODS.slice(-1));
-
-const wms = (period: Period, crs: string, bbox: string, width: number, height: number) =>
+/** Current IGN aerial picture centred on a point (France). */
+export const aerialUrl = (at: LonLat) =>
   'https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&FORMAT=image/png' +
-  `&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS${period.layer}&CRS=${crs}&BBOX=${bbox}&WIDTH=${width}&HEIGHT=${height}`;
-
-/** Map tiles of a period. */
-export const aerialTiles = (period: Period) => wms(period, 'EPSG:3857', '{bbox-epsg-3857}', 256, 256);
-
-/** First aerial picture, from the event's period on, that really shows the spot (France). */
-export async function findAerial(at: LonLat, year?: number) {
-  for (const period of periodsFrom(year)) {
-    const res = await fetch(wms(period, 'CRS:84', box(at, 50, 35), 480, 336));
-    if (!res.ok) continue;
-    const picture = await res.blob();
-    // Where a survey has no coverage the service answers with an almost empty image.
-    if (picture.type === 'image/png' && picture.size > 2000) return { period, url: URL.createObjectURL(picture) };
-  }
-  return undefined;
-}
+  `&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&CRS=CRS:84&BBOX=${box(at, 50, 35)}&WIDTH=480&HEIGHT=336`;
 
 /** Compass direction from one point to another, in degrees. */
 export function bearing(from: LonLat, to: LonLat) {
@@ -108,9 +76,12 @@ export function bearing(from: LonLat, to: LonLat) {
 
 export interface StreetPhoto { thumb: string; page: string; metres: number; year: string; credit: string }
 
-/** Panoramax street photos taken close by and looking towards the point. */
-export async function streetPhotos(at: LonLat): Promise<StreetPhoto[]> {
-  const res = await fetch(`https://api.panoramax.xyz/api/search?limit=100&bbox=${box(at, 60, 60)}`);
+/** A photo shows the front of a house when it is taken a few metres away and looks at it. */
+export const showsFront = (metres: number, off: number) => metres >= 4 && metres <= 30 && off <= 35;
+
+/** The closest Panoramax street photo showing the front of the house at this point, if any. */
+export async function frontPhoto(at: LonLat): Promise<StreetPhoto | undefined> {
+  const res = await fetch(`https://api.panoramax.xyz/api/search?limit=100&bbox=${box(at, 40, 40)}`);
   if (!res.ok) throw new Error('Panoramax');
   const data = await res.json();
   const found: StreetPhoto[] = [];
@@ -119,19 +90,16 @@ export async function streetPhotos(at: LonLat): Promise<StreetPhoto[]> {
     const from = f.geometry.coordinates as LonLat;
     const metres = Math.round(distanceKm(from, at) * 1000);
     const azimuth = p['view:azimuth'];
-    const round = p['pers:interior_orientation']?.field_of_view === 360;
-    const off = azimuth === undefined ? 180 : Math.abs(((bearing(from, at) - azimuth + 540) % 360) - 180);
-    if (!round && off > 45 && metres > 8) continue;
+    // A panorama has no front: its flattened picture is hard to read.
+    if (azimuth === undefined || p['pers:interior_orientation']?.field_of_view === 360) continue;
+    if (!showsFront(metres, Math.abs(((bearing(from, at) - azimuth + 540) % 360) - 180))) continue;
     found.push({
-      thumb: f.assets.thumb.href,
+      thumb: f.assets.sd?.href ?? f.assets.thumb.href,
       page: `https://api.panoramax.xyz/?focus=pic&pic=${encodeURIComponent(f.id)}`,
       metres,
       year: String(p.datetime ?? '').slice(0, 4),
       credit: [f.providers?.at(-1)?.name, p.license].filter(Boolean).join(', '),
     });
   }
-  // One photo every few metres: successive shots of a car ride look alike.
-  return found.sort((a, b) => a.metres - b.metres)
-    .filter((x, i, all) => all.findIndex((y) => Math.abs(y.metres - x.metres) < 6) === i)
-    .slice(0, 4);
+  return found.sort((a, b) => a.metres - b.metres)[0];
 }

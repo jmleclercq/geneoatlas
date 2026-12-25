@@ -18,7 +18,6 @@
   "menu.theme": "Charger un fichier de thème",
   "label.language": "Langue",
   "label.theme": "Thème",
-  "map.old": "Photos aériennes de l'époque de l'événement (France)",
   "living.hidden": "Vivants masqués",
   "living.shown": "Vivants visibles",
   "living.person": "Personne vivante",
@@ -122,13 +121,12 @@
   "place.townViews": "Vues autour de ce lieu (Wikimedia)",
   "place.commonsBusy": "Wikimedia n'a pas répondu.",
   "action.retry": "Réessayer",
-  "address.aerial": "Vue du ciel, {period} (IGN)",
+  "address.aerial": "Vue du ciel, aujourd'hui (IGN)",
   "address.street": "Photo de rue",
-  "address.noStreet": "Aucune photo de rue orientée vers cet endroit.",
+  "address.noStreet": "Aucune photo de rue ne montre cette maison.",
   "address.streetOnly": "Seule la rue a été trouvée, pas le numéro.",
   "address.notFound": "Cette rue est introuvable dans cette ville : elle a peut-être changé de nom. Placez la maison sur la carte avec ✏️.",
   "address.failed": "Les services d'images n'ont pas répondu.",
   "edit.date": "Date",
-  "edit.dateFormat": "jj/mm/aaaa ou année",
-  "map.period": "Vue du ciel"
+  "edit.dateFormat": "jj/mm/aaaa ou année"
 }

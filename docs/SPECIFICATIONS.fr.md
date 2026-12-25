@@ -42,7 +42,7 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 - Fiche par lieu : personnes, événements, adresse précise (maison, magasin).
 - Ajout des photos par l'utilisateur.
 - Images du GEDCOM (liens et fichiers joints).
-- Sources extérieures mondiales : Wikimedia Commons (autour du lieu et par nom), Google Images, Delcampe, Flickr, Europeana ; vues aériennes IGN de l'époque de l'événement, à défaut la suivante, jamais une antérieure (France), lien vers une vue de rue.
+- Sources extérieures mondiales : Wikimedia Commons (autour du lieu et par nom), Google Images, Delcampe, Flickr, Europeana ; une image actuelle de chaque adresse : la façade d'après les photos de rue, sinon la vue aérienne (France) ; pas de cartes anciennes dans cette version, lien vers une vue de rue.
 
 ### Personnes vivantes
 - Masquées par défaut, avec affichage possible sur demande.

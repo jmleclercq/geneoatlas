@@ -21,7 +21,7 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 - **Life journey:** animated trip and timeline; only birth, dated homes, marriage and death draw the route (children’s births are listed; occupations have no place); homes can be added anywhere in the world with an address search or a click on the map; a walking character follows the route. It is an illustration, not a genealogical fact.
 - **Lineage:** all ancestors of a person, coloured by grandparent branch; branch and generation filters.
 - **Towns:** proportional bubbles and ranking, period filter, each person counted once per town.
-- **Places and photos:** people and events per place, exact address, photos loaded by the user, GEDCOM picture links, worldwide picture search (Wikimedia Commons nearby and by name, Google Images, Delcampe, Flickr, Europeana), IGN aerial photos of the time of the event or the closest later one, never an earlier one (France), street view link.
+- **Places and photos:** people and events per place, exact address, photos loaded by the user, GEDCOM picture links, worldwide picture search (Wikimedia Commons nearby and by name, Google Images, Delcampe, Flickr, Europeana), one picture of each address today: the house front from street photos, else an aerial view (France); no historical maps in this version, street view link.
 - **Living people:** hidden by default. Presumed living: no death or burial record, and born less than 100 years ago or no way to estimate it.
 - **Appearance:** light, dark and parchment themes; custom themes from a JSON file.
 - **Persistence:** everything is kept in the browser; backup and restore through a file, which is also how to move between devices.

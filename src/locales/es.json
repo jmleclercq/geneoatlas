@@ -18,7 +18,6 @@
   "menu.theme": "Cargar un archivo de tema",
   "label.language": "Idioma",
   "label.theme": "Tema",
-  "map.old": "Fotos aéreas de la época del acontecimiento (Francia)",
   "living.hidden": "Vivos ocultos",
   "living.shown": "Vivos visibles",
   "living.person": "Persona viva",
@@ -122,13 +121,12 @@
   "place.townViews": "Vistas de este lugar (Wikimedia)",
   "place.commonsBusy": "Wikimedia no respondió.",
   "action.retry": "Reintentar",
-  "address.aerial": "Vista aérea, {period} (IGN)",
+  "address.aerial": "Vista aérea, hoy (IGN)",
   "address.street": "Foto de calle",
-  "address.noStreet": "Ninguna foto de calle orientada hacia este punto.",
+  "address.noStreet": "Ninguna foto de calle muestra esta casa.",
   "address.streetOnly": "Solo se encontró la calle, no el número.",
   "address.notFound": "No se encontró esta calle en esta localidad: quizá cambió de nombre. Sitúe la casa en el mapa con ✏️.",
   "address.failed": "Los servicios de imágenes no respondieron.",
   "edit.date": "Fecha",
-  "edit.dateFormat": "dd/mm/aaaa o año",
-  "map.period": "Vista aérea"
+  "edit.dateFormat": "dd/mm/aaaa o año"
 }

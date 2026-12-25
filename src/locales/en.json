@@ -18,7 +18,6 @@
   "menu.theme": "Load a theme file",
   "label.language": "Language",
   "label.theme": "Theme",
-  "map.old": "Aerial photos of the time of the event (France)",
   "living.hidden": "Living hidden",
   "living.shown": "Living shown",
   "living.person": "Living person",
@@ -122,13 +121,12 @@
   "place.townViews": "Views around this place (Wikimedia)",
   "place.commonsBusy": "Wikimedia did not answer.",
   "action.retry": "Try again",
-  "address.aerial": "Seen from above, {period} (IGN)",
+  "address.aerial": "Seen from above, today (IGN)",
   "address.street": "Street photo",
-  "address.noStreet": "No street photo looking at this spot.",
+  "address.noStreet": "No street photo shows this house.",
   "address.streetOnly": "Only the street was found, not the house number.",
   "address.notFound": "This street was not found in this town: it may have been renamed. Place the house on the map with ✏️.",
   "address.failed": "The picture services did not answer.",
   "edit.date": "Date",
-  "edit.dateFormat": "dd/mm/yyyy or year",
-  "map.period": "Aerial"
+  "edit.dateFormat": "dd/mm/yyyy or year"
 }

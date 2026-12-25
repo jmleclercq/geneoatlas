@@ -6,7 +6,7 @@ import { browserTarget, serverStatus, serverTarget, setServerFolder, type Server
 import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, searchAddress, type LonLat } from './geo';
-import { aerialTiles, findAerial, periodsFrom, type Period, localityOf, locateAddress, streetPhotos, streetWords, words } from './around';
+import { aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
@@ -33,11 +33,6 @@ let until = THIS_YEAR;
 let showLiving = false;
 let openPlace: string | undefined;
 let picking: string | undefined;
-let aerial = false;
-/** Where and when the aerial background of the map has to be taken. */
-let moment: { at?: LonLat; year?: number } = {};
-let shownPeriod: Period | undefined;
-let aerialRequest = 0;
 let geocoding: { done: number; total: number } | undefined;
 let showMedia = false;
 let message = '';
@@ -705,7 +700,7 @@ function lifeView(fit: boolean) {
     renderSide(false);
     const { at, event } = stops[i];
     focus = event.precise ? at : undefined;
-    if (at) map?.flyTo(at, !!focus || aerial);
+    if (at) map?.flyTo(at, !!focus);
     if (event.place) showPlace(event.place);
   }
 
@@ -764,25 +759,7 @@ function lifeView(fit: boolean) {
       ...notes.map((n) => h('p', { class: 'note-text' }, n.label ? h('strong', {}, `${n.label} — `) : '', n.text))));
   }
   drawJourney(stops);
-  const current = stops[step];
-  moment = { at: current?.at, year: current?.event.year };
   if (fit) map?.fit(stops.flatMap((s) => (s.at && onRoute(s.event) ? [s.at] : [])));
-}
-
-/** Puts under the map the aerial photos of the time of the selected event. */
-async function showAerial() {
-  const request = ++aerialRequest;
-  let period: Period | undefined;
-  if (aerial && view === 'life') {
-    period = periodsFrom(moment.year)[0];
-    // Some surveys have holes: take the first later one that covers the spot.
-    if (moment.at) period = await findAerial(moment.at, moment.year).then((f) => f?.period ?? period, () => period);
-  }
-  if (request !== aerialRequest) return;
-  const changedName = shownPeriod?.name !== period?.name;
-  shownPeriod = period;
-  map?.setAerial(period ? aerialTiles(period) : '');
-  if (changedName) renderHeader();
 }
 
 function drawJourney(stops: Stop[]) {
@@ -944,8 +921,8 @@ function showPlace(place: string) {
 }
 
 /** Images of one address; anything that cannot be tied to it is left out. */
-function addressPictures(address: string, place: string, year?: number, exact?: LonLat) {
-  const key = `${address}|${place}|${year ?? ''}|${exact ?? ''}|${lang}`;
+function addressPictures(address: string, place: string, exact?: LonLat) {
+  const key = `${address}|${place}|${exact ?? ''}|${lang}`;
   const known = addressBlocks.get(key);
   if (known) return known;
   const block = h('div', {}, h('p', { class: 'muted' }, '…'));
@@ -968,14 +945,17 @@ function addressPictures(address: string, place: string, year?: number, exact?: 
       if (found.level === 'street') out.push(h('p', { class: 'muted small' }, t('address.streetOnly')));
       const at = found.coords;
       const map = `https://www.google.com/maps/search/?api=1&query=${at[1]},${at[0]}`;
-      const views: Node[] = [];
-      const sky = /france/i.test(place) ? await findAerial(at, year) : undefined;
-      if (sky) views.push(figure(sky.url, map, `${t('address.aerial', { period: sky.period.name })}`, 'aerial'));
-      const street = await streetPhotos(at);
-      views.push(...street.map((x) => figure(x.thumb, x.page,
-        `${t('address.street')} ${x.year} · ${x.metres} m · © ${x.credit}`)));
-      out.push(h('div', { class: 'photos' }, views));
-      if (!street.length) out.push(h('p', { class: 'muted small' }, t('address.noStreet')));
+      // One picture of the place today: the front of the house when a street photo shows it, else from above.
+      // Without the house number there is no front to choose.
+      const front = found.level === 'house' ? await frontPhoto(at).catch(() => undefined) : undefined;
+      if (front) {
+        out.push(h('div', { class: 'main-view' }, figure(front.thumb, front.page,
+          `${t('address.street')} ${front.year} · ${front.metres} m · © ${front.credit}`)));
+      } else if (/france/i.test(place)) {
+        out.push(h('div', { class: 'main-view' }, figure(aerialUrl(at), map, t('address.aerial'), 'aerial')));
+      } else {
+        out.push(h('p', { class: 'muted small' }, t('address.noStreet')));
+      }
     }
     if (named.length) out.push(h('div', { class: 'photos' }, named.map((x) => figure(x.thumb, x.page, x.title))));
     block.replaceChildren(...out);
@@ -1117,14 +1097,12 @@ function renderPlace() {
   ] : [];
 
   // The same address written twice is shown once, with everyone it is attached to.
-  const spelled = new Map<string, { address: string; year?: number; exact?: LonLat; names: Set<string> }>();
-  for (const { person: who, event: { address: text, precise, coords, year } } of own) {
+  const spelled = new Map<string, { address: string; exact?: LonLat; names: Set<string> }>();
+  for (const { person: who, event: { address: text, precise, coords } } of own) {
     if (!text) continue;
     const id = words(text).join(' ');
     const before = spelled.get(id) ?? { address: text, names: new Set<string>() };
     before.exact ??= precise ? coords : undefined;
-    // Mentions are in date order: the first year is when the address appears.
-    before.year ??= year;
     before.names.add(who.name);
     spelled.set(id, before);
   }
@@ -1134,12 +1112,12 @@ function renderPlace() {
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
     ...personBlock,
-    ...addresses.flatMap(({ address: a, year, exact, names }) => [
+    ...addresses.flatMap(({ address: a, exact, names }) => [
       h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
         href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
       // Outside a journey, say whose address it is.
       person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
-      addressPictures(a, place, year, exact),
+      addressPictures(a, place, exact),
     ]),
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
@@ -1198,15 +1176,6 @@ function renderHeader() {
     h('div', { class: 'card tools' },
       h('button', { class: folderState === 'locked' || folderState === 'error' ? 'warn' : '', onclick: openFolder },
         `📁 ${t('folder.button')}${folderState === 'ready' ? ' ✓' : folderState === 'none' ? '' : ' ⚠️'}`),
-      view === 'life' && tree ? h('button', {
-        class: aerial ? 'on' : '', title: t('map.old'), 'aria-label': t('map.old'), 'aria-pressed': String(aerial),
-        onclick: () => {
-          aerial = !aerial;
-          renderHeader();
-          showAerial();
-          if (aerial && moment.at) map?.flyTo(moment.at, true);
-        },
-      }, `🕰 ${t('map.period')}${aerial && shownPeriod ? ` ${shownPeriod.name}` : ''}`) : '',
       h('button', { 'aria-pressed': String(!showLiving), onclick: () => { map?.stop(); showLiving = !showLiving; render(); } },
         showLiving ? `🔓 ${t('living.shown')}` : `🔒 ${t('living.hidden')}`),
       h('details', {},

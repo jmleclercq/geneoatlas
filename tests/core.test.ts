@@ -1,6 +1,6 @@
 import { namedFirst } from '../src/geo';
 import { toGedcomDate, typedDate } from '../src/gedcom';
-import { bearing, localityOf, matchAddress, periodsFrom } from '../src/around';
+import { bearing, localityOf, matchAddress, showsFront } from '../src/around';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { enrichGedcom } from '../src/export';
@@ -204,12 +204,11 @@ describe('search results', () => {
   });
 });
 
-describe('aerial views', () => {
-  it('never offers a view older than the event', () => {
-    expect(periodsFrom(1942)[0].name).toBe('1950-1965');
-    expect(periodsFrom(1980)[0].name).toBe('1965-1980');
-    expect(periodsFrom(2003).map((p) => p.name)[0]).toBe('2000-2005');
-    expect(periodsFrom(2003).some((p) => p.end < 2003)).toBe(false);
-    expect(periodsFrom(undefined)).toHaveLength(1);
+describe('house front', () => {
+  it('needs a photo taken close by and looking at the house', () => {
+    expect(showsFront(12, 10)).toBe(true);
+    expect(showsFront(1, 0)).toBe(false);
+    expect(showsFront(80, 0)).toBe(false);
+    expect(showsFront(12, 90)).toBe(false);
   });
 });

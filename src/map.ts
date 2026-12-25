@@ -17,7 +17,6 @@ export class MapView {
   private map: maplibregl.Map;
   private markers: maplibregl.Marker[] = [];
   private lines: Line[] = [];
-  private old = '';
   private language = 'en';
   private ready = false;
   private stopAnimation = () => {};
@@ -35,25 +34,8 @@ export class MapView {
         paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [2, 1.5] },
       });
       this.ready = true;
-      this.setAerial(this.old);
       this.setLanguage(this.language);
     });
-  }
-
-  /** Shows the aerial tiles of a period under the route, or none. */
-  setAerial(tiles: string) {
-    this.old = tiles;
-    if (!this.ready) return;
-    const source = this.map.getSource('old') as maplibregl.RasterTileSource | undefined;
-    if (!tiles) {
-      if (source) { this.map.removeLayer('old'); this.map.removeSource('old'); }
-    } else if (source) {
-      source.setTiles([tiles]);
-    } else {
-      this.map.addSource('old', { type: 'raster', tileSize: 256, attribution: '© IGN', tiles: [tiles] });
-      // Seen from far away the old surveys are only a grey patchwork.
-      this.map.addLayer({ id: 'old', type: 'raster', source: 'old', minzoom: 11 }, 'lines');
-    }
   }
 
   setLanguage(code: string) {
