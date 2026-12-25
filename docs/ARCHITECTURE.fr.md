@@ -1,0 +1,66 @@
+# Architecture
+
+Version anglaise : [ARCHITECTURE.md](ARCHITECTURE.md)
+
+Application web statique écrite en TypeScript, sans framework, construite avec Vite. La carte est dessinée par MapLibre GL.
+Il n'y a pas de serveur d'application : le seul code serveur est une aide facultative pour le dossier de travail, sur votre ordinateur.
+
+## Modules
+
+| Fichier | Rôle |
+|---|---|
+| `src/main.ts` | Écrans, état et actions de l'utilisateur |
+| `src/gedcom.ts` | Lecture des GEDCOM 5.5.1 et 7, dates comprises (calendrier républicain aussi) |
+| `src/model.ts` | Parcours de vie, ancêtres, lieux, personnes vivantes |
+| `src/notes.ts` | Repère domiciles et lieux de naissance dans les notes |
+| `src/geo.ts` | Géocodage et recherche d'adresse, distances, courbe du trajet |
+| `src/around.ts` | Images d'une adresse : concordance, vue aérienne, photo de rue |
+| `src/map.ts` | Carte, repères, petit personnage |
+| `src/store.ts` | Stockage du navigateur (IndexedDB) |
+| `src/backup.ts` | Fichier de sauvegarde et restauration |
+| `src/export.ts` | GEDCOM enrichi, liste des photos, ZIP |
+| `src/folder.ts`, `server/workfolder.ts` | Dossier de travail |
+| `src/i18n.ts`, `src/theme.ts` | Langues et thèmes, un fichier JSON chacun |
+| `src/dom.ts` | Construction des éléments |
+
+## Données
+
+Le texte du GEDCOM est conservé tel qu'importé et relu après chaque changement. Ce que fait l'utilisateur est rangé
+à côté, jamais dedans :
+
+- `edits` : corrections d'un événement du fichier (lieu, adresse, position, date), repérées par propriétaire et numéro d'événement ;
+- `added` : domiciles et lieux de naissance ajoutés ;
+- `dismissed` : suggestions de notes écartées ;
+- `geo` : positions déjà trouvées pour les noms de lieux ;
+- les photos, dans leur propre réserve.
+
+L'export fusionne tout cela dans une copie des lignes d'origine.
+
+## Règles du trajet
+
+La naissance, les domiciles datés, le mariage et le décès le dessinent. Les naissances d'enfants, les inhumations,
+les professions et les événements sans date non. La position d'une adresse l'emporte pour l'étape ; sinon celle de la commune.
+
+## Services extérieurs
+
+| Service | Envoyé | Quand |
+|---|---|---|
+| Géocodeur IGN, Nominatim, Photon | noms de lieux | « Situer les lieux » |
+| Géocodeur IGN, Nominatim | adresses | recherche d'adresse, ou panneau affichant une adresse |
+| OpenFreeMap | zone de carte | toujours |
+| Vues aériennes IGN, Panoramax | position d'une adresse | panneau affichant une adresse |
+| Wikimedia Commons | position, noms de rue et de ville | panneau affichant un lieu |
+| Sites des images liées dans le GEDCOM | demande d'image | panneau de la personne |
+| Google, Delcampe, Flickr, Europeana | lieu ou adresse | au clic seulement |
+
+## Sécurité
+
+- Le contenu du GEDCOM n'est pas fiable : les éléments sont construits avec `h()`, jamais avec `innerHTML`.
+- L'aide du dossier de travail ne répond qu'à l'ordinateur local (contrôle de l'adresse, de `Host`, d'`Origin`, en-tête
+  dédié), et n'écrit que des noms de fichiers prévus, dans un dossier visible du répertoire personnel, hors du projet.
+- Le serveur de développement refuse de servir les GEDCOM, les sauvegardes et `.env`.
+
+## Tests
+
+`npm test` (Vitest) couvre la lecture, les règles du trajet, la concordance des adresses, l'export, les fichiers de
+langue et l'aide du dossier de travail. Il ne couvre pas les écrans eux-mêmes.

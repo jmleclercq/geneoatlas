@@ -12,63 +12,54 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 
 ## 3. Forme technique
 
-- Application web installable (PWA), sans serveur ni compte.
-- Le GEDCOM et les photos restent sur l'appareil.
-- Sortent de l'appareil : les noms de lieux (géocodage), les zones de carte consultées (fond de carte) et les recherches d'images.
-- Démo publique sur GitHub Pages avec une famille fictive, une fois le dépôt public.
+Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les photos restent sur l'appareil. Détails : [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md). Une démo publique avec une famille fictive est prévue une fois le dépôt public.
 
 ## 4. Fonctions de la version 1
 
 ### Import
 - Glisser-déposer ou choix du fichier.
-- Géocodage des lieux, rapport des lieux ambigus ou introuvables, correction à la main sur la carte.
-- Utilisation des coordonnées du fichier quand elles existent.
+- Localisation des lieux à la demande, rapport des lieux douteux ou introuvables, correction à la main sur la carte. Les coordonnées du fichier sont utilisées quand elles existent.
+- Les domiciles et lieux de naissance écrits dans les notes sont proposés, à valider.
 
 ### Parcours de vie
-- Recherche d'une personne, trajet animé et frise chronologique.
-- Trajets en arc suivis par un petit personnage. C'est une illustration, pas un fait généalogique.
-- Le trajet suit la naissance, les domiciles datés, le mariage et le décès ; les naissances des enfants sont listées sans déplacer la personne ; les professions n'ont pas de lieu.
-- Domiciles ajoutables partout dans le monde, avec recherche d'adresse ou clic sur la carte.
+- Recherche d'une personne ; frise, et un petit personnage qui suit le trajet. C'est une illustration, pas un fait généalogique.
+- Le trajet suit la naissance, les domiciles datés, le mariage et le décès. La naissance d'un enfant est listée sans déplacer personne, l'inhumation non plus. Les événements sans date sont listés à part en attendant d'être datés.
+- Les professions n'ont pas de lieu : là où l'on a travaillé se note comme un domicile.
+- Domiciles ajoutables partout dans le monde, avec recherche d'adresse ou clic sur la carte. Le nom d'un lieu plus petit qu'une commune (lieu-dit, quartier, station) est conservé.
+- Le lieu, l'adresse et la date d'un événement du fichier sont corrigeables.
 
 ### Lignée
-- Tous les ancêtres d'une personne, colorés par branche de grand-parent.
-- Isolement d'une branche, filtre par génération.
+Tous les ancêtres d'une personne, colorés par branche de grand-parent ; isolement d'une branche, limite de générations.
 
 ### Villes
-- Bulles proportionnelles et classement, filtre par période.
-- Chaque personne compte une fois par ville.
+Bulles proportionnelles et classement, jusqu'à une année choisie, chaque personne comptant une fois par ville.
 
 ### Lieux et photos
-- Fiche par lieu : personnes, événements, adresse précise (maison, magasin).
-- Ajout des photos par l'utilisateur.
-- Images du GEDCOM (liens et fichiers joints).
-- Sources extérieures mondiales : Wikimedia Commons (autour du lieu et par nom), Google Images, Delcampe, Flickr, Europeana ; une image actuelle de chaque adresse : la façade d'après les photos de rue, sinon la vue aérienne (France) ; pas de cartes anciennes dans cette version, lien vers une vue de rue.
+- Le panneau s'ouvre dès qu'une personne est choisie. Sur un parcours, il ne montre que ses adresses et ses photos ; ailleurs, chaque adresse indique à qui elle appartient.
+- Une image actuelle de chaque adresse : la façade quand une photo de rue la montre, sinon la vue aérienne (France). Pas de cartes anciennes dans cette version.
+- Une adresse n'est retenue que si la rue et la commune concordent ; sinon elle est signalée introuvable.
+- Les photos sont chargées par l'utilisateur (pas de prise de vue dans l'application).
+- Images liées dans le GEDCOM, Wikimedia Commons (autour du lieu et par nom de ville), liens vers Google Images, Delcampe, Flickr, Europeana et une vue de rue.
 
 ### Personnes vivantes
-- Masquées par défaut, avec affichage possible sur demande.
-- Est présumée vivante une personne sans décès ni inhumation, née il y a moins de 100 ans ou sans date permettant de l'estimer.
+Masquées par défaut. Est présumée vivante une personne sans décès ni inhumation, née il y a moins de 100 ans ou sans date permettant de l'estimer.
 
 ### Apparence
-- Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichier JSON.
+Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichier JSON.
 
-### Sauvegarde
-- GEDCOM, corrections et photos enregistrés dans le navigateur : ils sont retrouvés à la réouverture.
-- Demande de stockage persistant et rappel de sauvegarde : le navigateur peut effacer ses données (nettoyage, navigation privée, manque de place).
-- Export et import d'un fichier contenant corrections, adresses et photos.
-- C'est aussi le moyen de passer du téléphone à l'ordinateur : pas de synchronisation automatique.
-
-### Corrections et réintégration
-- Lieux et adresses des événements corrigeables ; rien de deviné dans le fichier exporté.
-- Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde ; export ZIP partout, dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
+### Sauvegarde et réutilisation
+- Tout est conservé dans le navigateur ; un fichier de sauvegarde permet de le restaurer, y compris sur un autre appareil.
+- Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
+- Rien de deviné par l'application n'est écrit dans le fichier exporté.
 
 ## 5. Hors périmètre
 
 - Partage en ligne (la copie d'écran suffit).
-- Modification des liens de parenté, des noms ou des dates.
+- Modification des liens de parenté et des noms.
 
 ## 6. Plus tard
 
-Trajets suivant les routes actuelles, migrations animées, cartes anciennes en superposition, export PDF ou vidéo, fichiers joints du GEDCOM, encodage ANSEL.
+Cartes et photos aériennes de l'époque de chaque événement, trajets suivant les routes actuelles, migrations animées, export PDF ou vidéo, fichiers joints du GEDCOM, encodage ANSEL.
 
 ## 7. À confirmer
 

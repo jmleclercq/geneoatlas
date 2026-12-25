@@ -10,27 +10,49 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 - Computer and phone, same application.
 - Interface in English, French and Spanish; more languages through a JSON file.
 
-## Architecture
-- Installable web application (PWA), no server, no account.
-- The GEDCOM file and photos stay on the device.
-- What leaves the device: place names (geocoding), map areas viewed (tiles), image searches.
-- Public demo on GitHub Pages with a fictitious family.
+## Technical form
+Installable web application (PWA), no server, no account; the GEDCOM file and photos stay on the device. Details: [ARCHITECTURE.md](ARCHITECTURE.md). A public demo with a fictitious family is planned once the repository is public.
 
 ## Features
-- **Import:** drag and drop or file choice; geocoding with a report of doubtful or missing places; manual correction; coordinates from the file are used when present.
-- **Life journey:** animated trip and timeline; only birth, dated homes, marriage and death draw the route (children’s births are listed; occupations have no place); homes can be added anywhere in the world with an address search or a click on the map; a walking character follows the route. It is an illustration, not a genealogical fact.
-- **Lineage:** all ancestors of a person, coloured by grandparent branch; branch and generation filters.
-- **Towns:** proportional bubbles and ranking, period filter, each person counted once per town.
-- **Places and photos:** people and events per place, exact address, photos loaded by the user, GEDCOM picture links, worldwide picture search (Wikimedia Commons nearby and by name, Google Images, Delcampe, Flickr, Europeana), one picture of each address today: the house front from street photos, else an aerial view (France); no historical maps in this version, street view link.
-- **Living people:** hidden by default. Presumed living: no death or burial record, and born less than 100 years ago or no way to estimate it.
-- **Appearance:** light, dark and parchment themes; custom themes from a JSON file.
-- **Persistence:** everything is kept in the browser; backup and restore through a file, which is also how to move between devices.
 
-- **Corrections:** places and addresses of events can be corrected; nothing is guessed in the exported file.
-- **Work folder:** enriched GEDCOM (original plus corrections, nothing removed), photos and backup; ZIP export everywhere, automatic folder when run locally (any browser) or on Chrome and Edge.
+### Import
+- Drag and drop or file choice.
+- Places are located on request, with a report of doubtful or missing ones and manual correction on the map. Coordinates found in the file are used.
+- Residences and birth places written in the notes are suggested, for the user to confirm.
+
+### Life journey
+- Search a person; timeline, and a little walking character following the route. It is an illustration, not a genealogical fact.
+- The route is drawn by birth, dated homes, marriage and death. A child’s birth is listed but moves nobody; a burial does not either. Events without a date are listed apart until they get one.
+- Occupations have no place: where someone worked is recorded as a home.
+- Homes can be added anywhere in the world, with an address search or a click on the map. The name of a place smaller than a town (hamlet, district, resort) is kept.
+- The place, address and date of an event from the file can be corrected.
+
+### Lineage
+All ancestors of a person, coloured by grandparent branch; one branch can be isolated, and generations limited.
+
+### Towns
+Proportional bubbles and ranking, up to a chosen year, each person counted once per town.
+
+### Places and photos
+- The panel opens as soon as a person is chosen. On a journey it only shows that person’s addresses and photos; elsewhere, each address is listed with the people it belongs to.
+- One picture of each address as it is today: the front of the house when a street photo shows it, else an aerial view (France). No historical maps in this version.
+- An address is only matched when both street and town agree; anything else is reported as not found.
+- Photos are loaded by the user (no capture button).
+- Pictures linked in the GEDCOM, Wikimedia Commons (around the place, and by town name), links to Google Images, Delcampe, Flickr, Europeana and a street view.
+
+### Living people
+Hidden by default. Presumed living: no death or burial record, and born less than 100 years ago or no way to estimate it.
+
+### Appearance
+Light, dark and parchment themes; custom themes from a JSON file.
+
+### Saving and reuse
+- Everything is kept in the browser; a backup file restores it, also on another device.
+- Work folder: enriched GEDCOM (original plus corrections, nothing removed), photos and backup. ZIP export everywhere; automatic folder when run locally (any browser) or on Chrome and Edge.
+- Nothing guessed by the application is written in the exported file.
 
 ## Out of scope
-Online sharing, editing relationships, names or dates.
+Online sharing, editing relationships or names.
 
 ## Later
-Trips following today's roads, animated migrations, historical map overlays, PDF or video export, GEDCOM attached files, ANSEL encoding.
+Historical maps and aerial photos of the time of each event, routes following today’s roads, animated migrations, PDF or video export, GEDCOM attached files, ANSEL encoding.

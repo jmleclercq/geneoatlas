@@ -19,4 +19,7 @@ Copy a file of `src/themes/`, give it a new `name`, change the colours.
 Try it with **Menu → Load a theme file**, then open a pull request.
 
 ## Code
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. A change of behaviour or design updates the specifications, the
+architecture and the READMEs in the same pull request.
+
 `npm test` and `npm run build` must pass. GEDCOM content is untrusted: build elements with `h()`, never `innerHTML`.
