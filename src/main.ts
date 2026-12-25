@@ -37,7 +37,6 @@ let showLiving = false;
 let openPlace: string | undefined;
 let picking: string | undefined;
 let geocoding: { done: number; total: number } | undefined;
-let showMedia = false;
 let message = '';
 /** Where to return after jumping to a person from somewhere else. */
 let back: { view: View; place?: string } | undefined;

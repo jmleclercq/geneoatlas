@@ -63,12 +63,6 @@ describe('model', () => {
 
 describe('geo', () => {
   const nantes: LonLat = [-1.554, 47.218];
-  const oran: LonLat = [-0.642, 35.697];
-  const marseille: LonLat = [5.37, 43.296];
-  const clisson: LonLat = [-1.282, 47.087];
-  const lyon: LonLat = [4.835, 45.758];
-
-
 
   it('cleans place names and prefers the right county', () => {
     expect(cleanPlace('[Le Hameau] - Nantes, Loire-Atlantique, France')).toBe('Nantes, Loire-Atlantique, France');
