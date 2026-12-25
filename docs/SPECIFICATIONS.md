@@ -16,7 +16,7 @@ Installable web application (PWA), no server, no account; the GEDCOM file and ph
 The version number, linked to its release notes, is shown on the welcome screen and at the bottom of the menu.
 
 ### Demonstration
-- An invented family of 29 people, drawn portraits (never photographs of real people presented as ancestors), real Paris addresses with photographs by Eugène Atget (public domain, credited).
+- An invented family of 29 people, AI-generated portraits, said so on screen (never photographs of real people presented as ancestors), real Paris addresses with photographs by Eugène Atget (public domain, credited).
 - The pictures of the demonstration are read from the site: they are never written into the user's data.
 
 ## Features

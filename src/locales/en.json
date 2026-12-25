@@ -167,6 +167,7 @@
   "review.drop": "Give it up",
   "report.source": "File: **{name}**, imported on {date}.",
   "report.tally": "Compared with the previous file: {done} carried over, {pending} remaining, {review} to check.",
+  "demo.generated": "AI-generated portrait: this person does not exist.",
   "report.title": "Changes to enter in your genealogy software",
   "report.intro": "Made with GeneoAtlas. Enter them by hand and tick each line; your file has not been modified.",
   "report.none": "Nothing to report yet.",

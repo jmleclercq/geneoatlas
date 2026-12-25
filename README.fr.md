@@ -23,7 +23,7 @@
 
 Un logiciel de généalogie dit *quand* vos ancêtres ont vécu. **GeneoAtlas montre leur vie comme un parcours** : le village de leur naissance, la rue où ils ont ouvert boutique, la ville où ils ont fini leurs jours. Chargez votre fichier GEDCOM et suivez-les sur la carte.
 
-La démo suit les Martel, une famille inventée de 29 personnes : boulangers à Paris, marins pêcheurs en Bretagne, vignerons en Alsace, dockers à Gênes et un pâtissier parti à New York.
+La démo suit les Martel, une famille inventée de 29 personnes : boulangers à Paris, marins pêcheurs en Bretagne, vignerons en Alsace, dockers à Gênes et un pâtissier parti à New York. Leurs portraits sont générés par IA : ces personnes n’existent pas.
 
 ## En images
 

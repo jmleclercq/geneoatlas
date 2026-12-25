@@ -23,7 +23,7 @@
 
 Un programa de genealogía dice *cuándo* vivieron sus antepasados. **GeneoAtlas muestra su vida como un recorrido**: el pueblo donde nacieron, la calle donde abrieron una tienda, la ciudad donde terminaron sus días. Cargue su archivo GEDCOM y sígalos en el mapa.
 
-La demo sigue a los Martel, una familia inventada de 29 personas: panaderos en París, pescadores en Bretaña, viticultores en Alsacia, estibadores en Génova y un pastelero que se fue a Nueva York.
+La demo sigue a los Martel, una familia inventada de 29 personas: panaderos en París, pescadores en Bretaña, viticultores en Alsacia, estibadores en Génova y un pastelero que se fue a Nueva York. Sus retratos están generados por IA: estas personas no existen.
 
 ## En imágenes
 

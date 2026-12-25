@@ -899,7 +899,7 @@ function lifeView(fit: boolean) {
     h('p', { class: 'muted' }, birth || death ? `${birth ?? '?'} – ${death ?? ''}` : ''));
 
   const link = hidden().has(person.id) ? undefined : pictureLinks(person)[0];
-  const face = link ? h('img', { class: 'face', src: link, alt: '', referrerpolicy: 'no-referrer', onerror: () => face!.remove() }) : undefined;
+  const face = link ? h('img', { class: 'face', src: link, alt: '', title: settings.demo ? t('demo.generated') : undefined, referrerpolicy: 'no-referrer', onerror: () => face!.remove() }) : undefined;
   side.append(
     ...personSearch(person.id, (id) => { map?.stop(); back = undefined; personId = id; step = Infinity; render(); }),
     face ? h('div', { class: 'identity' }, face, h('div', {}, summary)) : summary,
@@ -1140,7 +1140,7 @@ function placesView(fit: boolean) {
 function pictureLinks(person: Person) {
   return ownPictures(tree!, person).flatMap((m) => {
     if (/^https?:\/\//i.test(m)) return [m.replace(/^http:/i, 'https:')];
-    return settings.demo && /^demo\/portraits\/\w+\.svg$/.test(m) ? [m] : [];
+    return settings.demo && /^demo\/portraits\/\w+\.(jpg|svg)$/.test(m) ? [m] : [];
   });
 }
 
@@ -1419,6 +1419,8 @@ function renderPlace() {
       link.append(img);
       return link;
     })),
+    // Nobody must take them for photographs of real people.
+    portraits.some((src) => /^demo\/portraits\/\w+\.jpg$/.test(src)) ? h('p', { class: 'muted small' }, t('demo.generated')) : '',
   ] : [];
 
   // The same address written twice is shown once, with everyone it is attached to.

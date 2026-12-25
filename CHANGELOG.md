@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The demonstration family has AI-generated portraits, said so on screen.
+
 ## 1.1.0 — 2026-12-25
 
 - Importing a newer file compares it with your work: what it now holds leaves the list, the rest stays, doubts are shown.

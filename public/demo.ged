@@ -95,7 +95,7 @@
 4 LONG E7.262
 1 NOTE Évacué à Douarnenez pendant la guerre, chez ses grands-parents maternels.
 1 OBJE
-2 FILE demo/portraits/g1.svg
+2 FILE demo/portraits/g1.jpg
 1 FAMS @F1@
 1 FAMC @F3@
 0 @g2@ INDI
@@ -129,7 +129,7 @@
 4 LATI N43.7102
 4 LONG E7.262
 1 OBJE
-2 FILE demo/portraits/g2.svg
+2 FILE demo/portraits/g2.jpg
 1 FAMS @F1@
 1 FAMC @F4@
 0 @g3@ INDI
@@ -162,7 +162,7 @@
 4 LATI N43.2965
 4 LONG E5.3698
 1 OBJE
-2 FILE demo/portraits/g3.svg
+2 FILE demo/portraits/g3.jpg
 1 FAMS @F2@
 1 FAMC @F5@
 0 @g4@ INDI
@@ -182,7 +182,7 @@
 4 LATI N43.7102
 4 LONG E7.262
 1 OBJE
-2 FILE demo/portraits/g4.svg
+2 FILE demo/portraits/g4.jpg
 1 FAMS @F2@
 1 FAMC @F6@
 0 @a1@ INDI
@@ -216,7 +216,7 @@
 4 LATI N48.8566
 4 LONG E2.3522
 1 OBJE
-2 FILE demo/portraits/a1.svg
+2 FILE demo/portraits/a1.jpg
 1 FAMS @F3@
 1 FAMC @F7@
 0 @a2@ INDI
@@ -250,7 +250,7 @@
 4 LATI N48.0917
 4 LONG W4.3286
 1 OBJE
-2 FILE demo/portraits/a2.svg
+2 FILE demo/portraits/a2.jpg
 1 FAMS @F3@
 1 FAMC @F8@
 0 @a3@ INDI
@@ -278,7 +278,7 @@
 4 LONG E7.3585
 1 NOTE En 1931, il habite 3 rue des Clefs à Colmar, au-dessus de la cave.
 1 OBJE
-2 FILE demo/portraits/a3.svg
+2 FILE demo/portraits/a3.jpg
 1 FAMS @F4@
 1 FAMC @F9@
 0 @a4@ INDI
@@ -297,7 +297,7 @@
 4 LATI N48.0794
 4 LONG E7.3585
 1 OBJE
-2 FILE demo/portraits/a4.svg
+2 FILE demo/portraits/a4.jpg
 1 FAMS @F4@
 0 @a5@ INDI
 1 NAME Giovanni /Ferrando/
@@ -323,7 +323,7 @@
 4 LATI N44.4056
 4 LONG E8.9463
 1 OBJE
-2 FILE demo/portraits/a5.svg
+2 FILE demo/portraits/a5.jpg
 1 FAMS @F5@
 1 FAMC @F10@
 0 @a6@ INDI
@@ -343,7 +343,7 @@
 4 LATI N43.7102
 4 LONG E7.262
 1 OBJE
-2 FILE demo/portraits/a6.svg
+2 FILE demo/portraits/a6.jpg
 1 FAMS @F5@
 0 @a7@ INDI
 1 NAME Paul /Aubry/
@@ -362,7 +362,7 @@
 4 LATI N47.2184
 4 LONG W1.5536
 1 OBJE
-2 FILE demo/portraits/a7.svg
+2 FILE demo/portraits/a7.jpg
 1 FAMS @F6@
 0 @a8@ INDI
 1 NAME Germaine /Roux/
@@ -380,7 +380,7 @@
 4 LATI N47.2184
 4 LONG W1.5536
 1 OBJE
-2 FILE demo/portraits/a8.svg
+2 FILE demo/portraits/a8.jpg
 1 FAMS @F6@
 0 @b1@ INDI
 1 NAME Auguste /Martel/
@@ -406,7 +406,7 @@
 4 LATI N48.8566
 4 LONG E2.3522
 1 OBJE
-2 FILE demo/portraits/b1.svg
+2 FILE demo/portraits/b1.jpg
 1 FAMS @F7@
 1 FAMC @F11@
 0 @b2@ INDI
@@ -433,7 +433,7 @@
 4 LATI N48.8566
 4 LONG E2.3522
 1 OBJE
-2 FILE demo/portraits/b2.svg
+2 FILE demo/portraits/b2.jpg
 1 FAMS @F7@
 0 @b3@ INDI
 1 NAME Yves /Le Bihan/
@@ -459,7 +459,7 @@
 4 LATI N48.0917
 4 LONG W4.3286
 1 OBJE
-2 FILE demo/portraits/b3.svg
+2 FILE demo/portraits/b3.jpg
 1 FAMS @F8@
 1 FAMC @F12@
 0 @b4@ INDI
@@ -479,7 +479,7 @@
 4 LATI N48.0917
 4 LONG W4.3286
 1 OBJE
-2 FILE demo/portraits/b4.svg
+2 FILE demo/portraits/b4.jpg
 1 FAMS @F8@
 0 @b5@ INDI
 1 NAME Antoine /Weiss/
@@ -498,7 +498,7 @@
 4 LATI N48.0794
 4 LONG E7.3585
 1 OBJE
-2 FILE demo/portraits/b5.svg
+2 FILE demo/portraits/b5.jpg
 1 FAMS @F9@
 0 @b6@ INDI
 1 NAME Salomé /Muller/
@@ -517,7 +517,7 @@
 4 LATI N48.0794
 4 LONG E7.3585
 1 OBJE
-2 FILE demo/portraits/b6.svg
+2 FILE demo/portraits/b6.jpg
 1 FAMS @F9@
 0 @b9@ INDI
 1 NAME Andrea /Ferrando/
@@ -536,7 +536,7 @@
 4 LATI N44.4056
 4 LONG E8.9463
 1 OBJE
-2 FILE demo/portraits/b9.svg
+2 FILE demo/portraits/b9.jpg
 1 FAMS @F10@
 0 @b10@ INDI
 1 NAME Rosa /Parodi/
@@ -554,7 +554,7 @@
 4 LATI N44.4056
 4 LONG E8.9463
 1 OBJE
-2 FILE demo/portraits/b10.svg
+2 FILE demo/portraits/b10.jpg
 1 FAMS @F10@
 0 @x1@ INDI
 1 NAME Émile /Martel/
@@ -580,7 +580,7 @@
 4 LATI N40.7128
 4 LONG W74.006
 1 OBJE
-2 FILE demo/portraits/x1.svg
+2 FILE demo/portraits/x1.jpg
 1 FAMC @F7@
 0 @c1@ INDI
 1 NAME Pierre /Martel/
@@ -599,7 +599,7 @@
 4 LATI N48.9601
 4 LONG E2.8788
 1 OBJE
-2 FILE demo/portraits/c1.svg
+2 FILE demo/portraits/c1.jpg
 1 FAMS @F11@
 0 @c2@ INDI
 1 NAME Victoire /Lambert/
@@ -617,7 +617,7 @@
 4 LATI N48.9601
 4 LONG E2.8788
 1 OBJE
-2 FILE demo/portraits/c2.svg
+2 FILE demo/portraits/c2.jpg
 1 FAMS @F11@
 0 @c5@ INDI
 1 NAME Alain /Le Bihan/
@@ -636,7 +636,7 @@
 4 LATI N48.0413
 4 LONG W4.4874
 1 OBJE
-2 FILE demo/portraits/c5.svg
+2 FILE demo/portraits/c5.jpg
 1 FAMS @F12@
 0 @c6@ INDI
 1 NAME Marie-Jeanne /Guillou/
@@ -654,7 +654,7 @@
 4 LATI N48.0917
 4 LONG W4.3286
 1 OBJE
-2 FILE demo/portraits/c6.svg
+2 FILE demo/portraits/c6.jpg
 1 FAMS @F12@
 0 @F0@ FAM
 1 HUSB @pa@

@@ -23,7 +23,7 @@
 
 Genealogy software tells you *when* your ancestors lived. **GeneoAtlas shows you their life as a journey**: the village where they were born, the street where they opened a shop, the town where they ended their days. Load your GEDCOM file and walk through it on a map.
 
-The demo follows the Martels, an invented family of 29 people: bakers in Paris, fishermen in Brittany, winegrowers in Alsace, dockers in Genoa and a pastry cook who left for New York.
+The demo follows the Martels, an invented family of 29 people: bakers in Paris, fishermen in Brittany, winegrowers in Alsace, dockers in Genoa and a pastry cook who left for New York. Their portraits are AI-generated: these people do not exist.
 
 ## See it
 

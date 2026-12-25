@@ -17,7 +17,7 @@ Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les pho
 Le numéro de version, lié aux notes de la version, est affiché sur l’écran d’accueil et au bas du menu.
 
 ### Démonstration
-- Une famille inventée de 29 personnes, des portraits dessinés (jamais des photos de personnes réelles présentées comme des ancêtres), des adresses réelles à Paris avec des photos d’Eugène Atget (domaine public, créditées).
+- Une famille inventée de 29 personnes, des portraits générés par IA et signalés comme tels à l’écran (jamais des photos de personnes réelles présentées comme des ancêtres), des adresses réelles à Paris avec des photos d’Eugène Atget (domaine public, créditées).
 - Les images de la démonstration sont lues depuis le site : elles ne sont jamais écrites dans les données de l’utilisateur.
 
 ## 4. Fonctions de la version 1

@@ -1,8 +1,9 @@
 /**
- * Builds the demonstration family: public/demo.ged, its drawn portraits and the list of its pictures.
+ * Builds the demonstration family: public/demo.ged, its portraits and the list of its pictures.
+ * A portrait is the generated picture public/demo/portraits/<id>.jpg when there is one, else a drawing made here.
  * Everyone here is invented. Run with: node scripts/make-demo.mjs
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
 const PLACES = {
   paris: ['Paris, Île-de-France, France', 48.8566, 2.3522],
@@ -173,12 +174,13 @@ PEOPLE.forEach(([id, given, surname, sex, birth, born, death, died, job, homes, 
   for (const [year, where, address] of homes) event('RESI', year, where, address);
   if (death) event('DEAT', death, died);
   if (note) lines.push(`1 NOTE ${note}`);
-  lines.push('1 OBJE', `2 FILE demo/portraits/${id}.svg`);
+  const generated = existsSync(`public/demo/portraits/${id}.jpg`);
+  lines.push('1 OBJE', `2 FILE demo/portraits/${id}.${generated ? 'jpg' : 'svg'}`);
   for (const [family, husband, wife, children] of FAMILIES) {
     if (children.includes(id)) lines.push(`1 FAMC @${family}@`);
     if (husband === id || wife === id) lines.push(`1 FAMS @${family}@`);
   }
-  writeFileSync(`public/demo/portraits/${id}.svg`, portrait(i, sex, parseInt(String(birth).slice(-4), 10)));
+  if (!generated) writeFileSync(`public/demo/portraits/${id}.svg`, portrait(i, sex, parseInt(String(birth).slice(-4), 10)));
 });
 for (const [id, husband, wife, children, year, where] of FAMILIES) {
   lines.push(`0 @${id}@ FAM`, `1 HUSB @${husband}@`, `1 WIFE @${wife}@`, ...children.map((c) => `1 CHIL @${c}@`));
