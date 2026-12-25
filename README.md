@@ -13,7 +13,7 @@ Explore your family tree on a map.
 - Add homes anywhere in the world, correct places and dates
 - A picture of each address: house front or aerial view
 - Photos of houses and shops that you add
-- Enriched GEDCOM and photos to take back to your genealogy software
+- A list of your changes to enter in your genealogy software, and your photos
 - English, French, Spanish · light, dark and parchment themes
 
 ## Privacy

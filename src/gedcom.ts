@@ -95,17 +95,33 @@ function notesOf(n: Node, shared: Map<string | undefined, Node>): string[] {
 
 export const isEventTag = (tag: string | undefined) => !!tag && tag in EVENT_TAGS;
 
+/**
+ * Software writes addresses as free lines, as structured fields, or both, sometimes without any place:
+ * the town is then taken from the address so that the event can still be mapped.
+ */
+function addressOf(addr: Node | undefined): { address?: string; town?: string } {
+  if (!addr) return {};
+  const [city, state, country] = ['CITY', 'STAE', 'CTRY'].map((tag) => value(addr, tag)?.trim());
+  const parts = [...addr.value.split('\n'), ...['ADR1', 'ADR2', 'CITY'].map((tag) => value(addr, tag) ?? '')]
+    .map((x) => x.trim()).filter(Boolean);
+  const address = parts.filter((x, i) => parts.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).join(', ');
+  const written = city || /\b\d{4,5} +([^,]+)/.exec(address)?.[1].trim();
+  const town = written ? [written, state, country].filter(Boolean).join(', ') : address || country;
+  return { address: address || undefined, town: town || undefined };
+}
+
 function toEvent(n: Node, shared: Map<string | undefined, Node>): LifeEvent {
   const plac = child(n, 'PLAC');
   const map = child(plac, 'MAP');
   const lat = coordinate(value(map, 'LATI'));
   const lon = coordinate(value(map, 'LONG'));
-  const addr = child(n, 'ADDR');
-  const address = addr && [addr.value.trim(), value(addr, 'ADR1'), value(addr, 'CITY')].filter(Boolean).join(', ');
+  const { address, town } = addressOf(child(n, 'ADDR'));
+  // A place made of separators only is no place.
+  const place = /[\p{L}\p{N}]/u.test(plac?.value ?? '') ? plac!.value.trim() : town;
   return {
     type: EVENT_TAGS[n.tag],
     ...parseDate(value(n, 'DATE')),
-    place: plac?.value.trim() || undefined,
+    place,
     coords: lat !== undefined && lon !== undefined ? [lon, lat] : undefined,
     address: address || undefined,
     notes: notesOf(n, shared).join('\n') || undefined,

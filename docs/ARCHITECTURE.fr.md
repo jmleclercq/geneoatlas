@@ -18,7 +18,8 @@ Il n'y a pas de serveur d'application : le seul code serveur est une aide facult
 | `src/map.ts` | Carte, repères, petit personnage |
 | `src/store.ts` | Stockage du navigateur (IndexedDB) |
 | `src/backup.ts` | Fichier de sauvegarde et restauration |
-| `src/export.ts` | GEDCOM enrichi, liste des photos, ZIP |
+| `src/report.ts` | Liste des modifications à reporter dans le logiciel |
+| `src/export.ts` | GEDCOM réécrit (à la demande), liste des photos, écriture du dossier |
 | `src/folder.ts`, `server/workfolder.ts` | Dossier de travail |
 | `src/i18n.ts`, `src/theme.ts` | Langues et thèmes, un fichier JSON chacun |
 | `src/dom.ts` | Construction des éléments |
@@ -34,7 +35,10 @@ Le texte du GEDCOM est conservé tel qu'importé et relu après chaque changemen
 - `geo` : positions déjà trouvées pour les noms de lieux ;
 - les photos, dans leur propre réserve.
 
-L'export fusionne tout cela dans une copie des lignes d'origine.
+Le dossier de travail reçoit tout cela sous forme de liste (`geneoatlas-notes.md`) ; le GEDCOM réécrit le fusionne
+dans une copie des lignes d'origine, à la demande seulement, car un logiciel peut créer des doublons à l'import.
+
+Quand un événement a une adresse mais pas de lieu, la commune est tirée de l'adresse.
 
 ## Règles du trajet
 

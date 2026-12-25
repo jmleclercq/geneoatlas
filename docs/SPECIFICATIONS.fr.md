@@ -49,8 +49,11 @@ Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichi
 
 ### Sauvegarde et réutilisation
 - Tout est conservé dans le navigateur ; un fichier de sauvegarde permet de le restaurer, y compris sur un autre appareil.
-- Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
-- Rien de deviné par l'application n'est écrit dans le fichier exporté.
+- Dossier de travail : la liste des modifications à reporter à la main dans le logiciel de généalogie (Markdown, une case par modification), les photos et la sauvegarde. Un GEDCOM réécrit n'est proposé qu'à la demande, avec un avertissement. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
+- Rien de deviné par l'application n'est écrit dans les fichiers exportés.
+
+### Fichiers de toute qualité
+L'application accepte les fichiers peu renseignés (des noms et quelques lieux) comme les fichiers détaillés : adresses avec ou sans lieu, structurées ou libres, nombre quelconque de résidences.
 
 ## 5. Hors périmètre
 

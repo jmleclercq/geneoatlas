@@ -11,7 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import type { Plugin } from 'vite';
 
 const BACKUP = 'geneoatlas-backup.json';
-const FILES = /^(geneoatlas\.ged|photos\.csv|geneoatlas-backup(\.previous)?\.json|media\/[\p{L}\p{N}_-]+\.[a-z0-9]{2,5})$/u;
+const FILES = /^(geneoatlas-notes\.md|photos\.csv|geneoatlas-backup(\.previous)?\.json|media\/[\p{L}\p{N}_-]+\.[a-z0-9]{2,5})$/u;
 
 export const isAllowedFile = (name: string) => FILES.test(name);
 

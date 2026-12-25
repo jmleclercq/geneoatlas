@@ -13,7 +13,7 @@ Explore su árbol genealógico en un mapa.
 - Añada domicilios en cualquier lugar del mundo, corrija lugares y fechas
 - Una imagen de cada dirección: fachada o vista aérea
 - Fotos de casas y tiendas que usted añade
-- GEDCOM enriquecido y fotos para llevar a su programa de genealogía
+- La lista de sus cambios para anotar en su programa de genealogía, y sus fotos
 - Inglés, francés, español · temas claro, oscuro y pergamino
 
 ## Privacidad

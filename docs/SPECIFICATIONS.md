@@ -48,8 +48,11 @@ Light, dark and parchment themes; custom themes from a JSON file.
 
 ### Saving and reuse
 - Everything is kept in the browser; a backup file restores it, also on another device.
-- Work folder: enriched GEDCOM (original plus corrections, nothing removed), photos and backup. ZIP export everywhere; automatic folder when run locally (any browser) or on Chrome and Edge.
-- Nothing guessed by the application is written in the exported file.
+- Work folder: the list of changes to enter by hand in the genealogy software (Markdown, one box per change), photos and backup. A rewritten GEDCOM is offered only on request, with a warning. ZIP export everywhere; automatic folder when run locally (any browser) or on Chrome and Edge.
+- Nothing guessed by the application is written in the exported files.
+
+### Files of any quality
+The application accepts sparse files (names and a few places) as well as detailed ones: addresses with or without a place, structured or free, any number of residences.
 
 ## Out of scope
 Online sharing, editing relationships or names.

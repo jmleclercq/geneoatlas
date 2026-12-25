@@ -6,11 +6,12 @@ import { browserTarget, serverStatus, serverTarget, setServerFolder, type Server
 import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, searchAddress, type LonLat } from './geo';
+import { buildReport } from './report';
 import { aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
-import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf } from './model';
+import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName } from './model';
 import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
 import type { Family, LifeEvent, Person, Tree } from './types';
@@ -103,7 +104,6 @@ function placeCoords(): Map<string, LonLat | undefined> {
   return out;
 }
 
-const townName = (place: string) => place.split(',')[0].trim() || place;
 
 /* ---------- places found in notes ---------- */
 
@@ -254,45 +254,55 @@ function editButtons(person: Person, e: LifeEvent) {
 
 /* ---------- work folder and export ---------- */
 
+const photoFile = (p: { place: string; uid?: string; id?: number; blob: Blob }) =>
+  `media/${slug(townName(p.place))}-${p.uid ?? p.id}.${p.blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg'}`;
+
+/** Record ids of the file, with the key under which the user's work on each record is stored. */
+const ownerKeys = () => new Map<string, string>([
+  ...[...tree!.people.values()].map((p) => [p.id, keyOf(p)] as [string, string]),
+  ...[...tree!.families.values()].map((f) => [f.id, familyKey(f)] as [string, string]),
+]);
+
 async function workFiles(): Promise<WorkFile[]> {
-  const stored = await allPhotos();
-  const coords = placeCoords();
-  const named = stored.map((p) => ({
-    ...p,
-    file: `media/${slug(townName(p.place))}-${p.uid ?? p.id}.${p.blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg'}`,
-  }));
-  const keys = new Map<string, string>([
-    ...[...tree!.people.values()].map((p) => [p.id, keyOf(p)] as [string, string]),
-    ...[...tree!.families.values()].map((f) => [f.id, familyKey(f)] as [string, string]),
-  ]);
-  const gedcom = enrichGedcom(settings.gedcom!, {
-    edits: (id, i) => settings.edits[`${keys.get(id)}#${i}`],
-    added: (id) => settings.added[keys.get(id)!] ?? [],
-    media: (id) => named.filter((p) => p.person === keys.get(id)).map((p) => ({ file: p.file, title: p.caption })),
-    // Only positions that are sure go into the file.
-    coords: (place) => (['ok', 'manual'].includes(settings.geo[place]?.status ?? '') ? coords.get(place) : undefined),
+  const named = (await allPhotos()).map((p) => ({ ...p, file: photoFile(p) }));
+  const keys = ownerKeys();
+  const notes = buildReport({
+    original: parseGedcom(settings.gedcom!),
+    edits: settings.edits, added: settings.added, t,
+    keyOf: (id) => keys.get(id)!,
+    photos: named,
   });
   const list = csv([
     ['file', 'place', 'address', 'caption', 'person'],
     ...named.map((p) => [p.file, p.place, settings.addresses[p.place] ?? '', p.caption, p.person?.split('|')[1] ?? '']),
   ]);
   return [
-    { path: 'geneoatlas.ged', blob: new Blob([gedcom]) },
+    { path: 'geneoatlas-notes.md', blob: new Blob(['\uFEFF', notes]) },
     { path: 'photos.csv', blob: new Blob(['\uFEFF', list]) },
     ...named.map((p) => ({ path: p.file, blob: p.blob })),
     { path: 'geneoatlas-backup.json', blob: await buildBackup(settings) },
   ];
 }
 
-/** ANSEL accents cannot be read yet: re-exporting such a file would damage them. */
-const canExport = () => {
-  if (!/^1 CHAR ANSEL/m.test(settings.gedcom ?? '')) return true;
-  alert(t('export.ansel'));
-  return false;
-};
+/** The rewritten GEDCOM is only made on request: software may merge it badly. */
+async function exportGedcom() {
+  // ANSEL accents cannot be read yet: re-exporting such a file would damage them.
+  if (/^1 CHAR ANSEL/m.test(settings.gedcom ?? '')) { alert(t('export.ansel')); return; }
+  if (!confirm(t('export.gedcomWarning'))) return;
+  const photosByOwner = (await allPhotos()).map((p) => ({ ...p, file: photoFile(p) }));
+  const coords = placeCoords();
+  const keys = ownerKeys();
+  const gedcom = enrichGedcom(settings.gedcom!, {
+    edits: (id, i) => settings.edits[`${keys.get(id)}#${i}`],
+    added: (id) => settings.added[keys.get(id)!] ?? [],
+    media: (id) => photosByOwner.filter((p) => p.person === keys.get(id)).map((p) => ({ file: p.file, title: p.caption })),
+    // Only positions that are sure go into the file.
+    coords: (place) => (['ok', 'manual'].includes(settings.geo[place]?.status ?? '') ? coords.get(place) : undefined),
+  });
+  download(new Blob([gedcom]), 'geneoatlas.ged');
+}
 
 async function exportZip() {
-  if (!canExport()) return;
   const entries: Record<string, Uint8Array> = {};
   for (const f of await workFiles()) entries[f.path] = new Uint8Array(await f.blob.arrayBuffer());
   entries['README.txt'] = strToU8(t('export.readme'));
@@ -416,7 +426,8 @@ function renderFolder() {
   }
   parts.push(
     h('p', { class: 'muted small' }, t('folder.content')),
-    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '');
+    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '',
+    tree && !settings.demo ? h('button', { class: 'btn alt wide', onclick: exportGedcom }, t('menu.gedcom')) : '');
   folderDialog.replaceChildren(...parts);
 }
 
@@ -677,7 +688,14 @@ function lifeView(fit: boolean) {
     person = [...tree!.people.values()].find((p) => !hide.has(p.id));
     personId = person?.id ?? '';
   }
-  if (!person) { side.append(h('p', {}, t('living.hidden'))); map?.setPins([]); map?.setLines([]); return; }
+  if (!person) {
+    // A file with few dates can have everyone presumed living: say so rather than show an empty panel.
+    side.append(h('p', { class: 'notice' }, t('living.all')),
+      h('button', { class: 'btn', onclick: () => { showLiving = true; render(); } }, t('living.show')));
+    map?.setPins([]);
+    map?.setLines([]);
+    return;
+  }
 
   const stops = stopsOf(person);
   step = Math.max(0, Math.min(step, stops.length - 1));
@@ -1106,19 +1124,25 @@ function renderPlace() {
     before.names.add(who.name);
     spelled.set(id, before);
   }
-  const addresses = [...spelled.values()].slice(0, 3);
+  const addresses = [...spelled.values()];
+  const addressBlock = ({ address: a, exact, names }: (typeof addresses)[number]) => [
+    h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
+    // Outside a journey, say whose address it is.
+    person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
+    addressPictures(a, place, exact),
+  ];
+  // Pictures are fetched for the first addresses; the others on demand.
+  const others = addresses.length > 3 ? h('button', { class: 'btn alt wide', onclick: (click: Event) => {
+    (click.currentTarget as HTMLElement).replaceWith(...addresses.slice(3).flatMap(addressBlock).filter((x): x is Exclude<typeof x, string> => x !== ''));
+  } }, t('address.others', { n: addresses.length - 3 })) : '';
   placePanel.append(
     h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => { openPlace = undefined; renderPlace(); } }, '✕'),
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
     ...personBlock,
-    ...addresses.flatMap(({ address: a, exact, names }) => [
-      h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
-        href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
-      // Outside a journey, say whose address it is.
-      person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
-      addressPictures(a, place, exact),
-    ]),
+    ...addresses.slice(0, 3).flatMap(addressBlock),
+    others,
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
     fileButton(`📁 ${t('place.add')}`, 'image/*', add, 'btn'),

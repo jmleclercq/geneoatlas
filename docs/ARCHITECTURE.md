@@ -18,7 +18,8 @@ There is no application server: the only server code is an optional helper for t
 | `src/map.ts` | Map, markers, walking character |
 | `src/store.ts` | Browser storage (IndexedDB) |
 | `src/backup.ts` | Backup file and restore |
-| `src/export.ts` | Enriched GEDCOM, photo list, ZIP |
+| `src/report.ts` | List of the user's changes, to enter in their software |
+| `src/export.ts` | Rewritten GEDCOM (on request), photo list, folder writing |
 | `src/folder.ts`, `server/workfolder.ts` | Work folder |
 | `src/i18n.ts`, `src/theme.ts` | Languages and themes, one JSON file each |
 | `src/dom.ts` | Element builder |
@@ -34,7 +35,10 @@ never inside it:
 - `geo`: positions already found for place names;
 - photos, in their own store.
 
-The export merges these into a copy of the original lines.
+The work folder gets these as a list (`geneoatlas-notes.md`); the rewritten GEDCOM merges them into a copy of the
+original lines, on request only, because genealogy software may duplicate data when importing it.
+
+When an event has an address but no place, the town is taken from the address.
 
 ## Rules of the route
 

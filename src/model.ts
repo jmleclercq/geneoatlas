@@ -1,5 +1,8 @@
 import type { LifeEvent, Person, Tree } from './types';
 
+/** First filled part of a place: some software leaves the leading ones empty (",,Rhône,France"). */
+export const townName = (place: string) => place.split(',').map((x) => x.trim()).find(Boolean) ?? place;
+
 export const yearOf = (p: Person, ...types: LifeEvent['type'][]) =>
   p.events.find((e) => types.includes(e.type) && e.year !== undefined)?.year;
 

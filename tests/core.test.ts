@@ -1,3 +1,5 @@
+import { buildReport } from '../src/report';
+import { townName } from '../src/model';
 import { namedFirst } from '../src/geo';
 import { toGedcomDate, typedDate } from '../src/gedcom';
 import { bearing, localityOf, matchAddress, showsFront } from '../src/around';
@@ -210,5 +212,42 @@ describe('house front', () => {
     expect(showsFront(1, 0)).toBe(false);
     expect(showsFront(80, 0)).toBe(false);
     expect(showsFront(12, 90)).toBe(false);
+  });
+});
+
+describe('files of any quality', () => {
+  const tree = parseGedcom([
+    '0 @I1@ INDI', '1 NAME Ada /Test/', '1 BIRT', '2 PLAC ,,Rhône,France',
+    '1 RESI', '2 DATE FROM 1930 TO 1935', '2 ADDR 3 rue Haute', '3 CITY Vienne', '3 CTRY France',
+    '1 RESI', '2 ADDR 12 rue Basse', '3 CONT 38200 Vienne',
+    '1 RESI', '2 PLAC ,,,', '1 DEAT Y',
+    '0 @I2@ INDI', '1 NAME /Test/',
+  ].join('\n'));
+  const events = tree.people.get('@I1@')!.events;
+
+  it('takes the town from the address when there is no place', () => {
+    expect(events[1]).toMatchObject({ place: 'Vienne, France', address: '3 rue Haute, Vienne', year: 1930 });
+    expect(events[2]).toMatchObject({ place: 'Vienne', address: '12 rue Basse, 38200 Vienne' });
+    expect(events[3].place).toBeUndefined();
+    expect(townName(events[0].place!)).toBe('Rhône');
+  });
+
+  it('copes with a person without any event', () => {
+    expect(journey(tree, tree.people.get('@I2@')!, new Set())).toEqual([]);
+  });
+
+  it('lists only what the user changed', () => {
+    const input = {
+      original: tree, keyOf: (id: string) => id, t: (k: string) => k,
+      added: { '@I2@': [{ type: 'residence' as const, place: 'Lyon', year: 1950, note: '' }] },
+      edits: { '@I1@#1': { place: 'Vienne, France', address: '5 rue Haute' } },
+      photos: [{ file: 'media/a.jpg', place: 'Lyon', caption: 'shop' }],
+    };
+    const text = buildReport(input);
+    expect(text).toContain('3 rue Haute, Vienne → **5 rue Haute**');
+    expect(text).not.toContain('notes.town: Vienne, France →');
+    expect(text).toContain('**Lyon**');
+    expect(text).toContain('`media/a.jpg`');
+    expect(buildReport({ ...input, added: {}, edits: {}, photos: [] })).toContain('report.none');
   });
 });

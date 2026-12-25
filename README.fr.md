@@ -13,7 +13,7 @@ Explorez votre généalogie sur une carte.
 - Ajout de domiciles partout dans le monde, correction des lieux et des dates
 - Une image de chaque adresse : façade ou vue aérienne
 - Photos des maisons et des magasins, que vous ajoutez
-- GEDCOM enrichi et photos à réintégrer dans votre logiciel de généalogie
+- La liste de vos modifications à reporter dans votre logiciel de généalogie, et vos photos
 - Anglais, français, espagnol · thèmes clair, sombre et parchemin
 
 ## Confidentialité
