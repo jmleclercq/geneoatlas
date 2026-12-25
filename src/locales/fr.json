@@ -67,7 +67,6 @@
   "geo.pending": "{n} lieux à situer. Leurs noms seront envoyés à {host}.",
   "geo.start": "Situer les lieux",
   "geo.progress": "Recherche… {done} / {total}",
-  "geo.error": "Le service de géocodage n'a pas répondu. Réessayez plus tard.",
   "place.address": "Adresse précise (maison, magasin…)",
   "place.photos": "Mes photos",
   "place.stored": "Conservées dans ce navigateur. Faites une sauvegarde pour les protéger ou changer d'appareil.",
@@ -84,5 +83,19 @@
   "error.file": "Impossible de lire ce fichier.",
   "error.empty": "Aucune personne trouvée dans ce fichier.",
   "error.photo": "Impossible d'enregistrer la photo.",
-  "confirm.restore": "Remplacer les données et photos actuelles par cette sauvegarde ?"
+  "confirm.restore": "Remplacer les données et photos actuelles par cette sauvegarde ?",
+  "geo.error": "Les services de géocodage n'ont pas répondu. Réessayez plus tard.",
+  "place.probable": "lieu probable",
+  "life.notes": "Notes du fichier",
+  "notes.found": "Lieux trouvés dans les notes : {n}",
+  "notes.add": "Ajouter à cette personne",
+  "notes.dismiss": "Ignorer",
+  "notes.remove": "Retirer cette étape",
+  "notes.town": "Ville",
+  "notes.address": "Adresse",
+  "notes.year": "Année",
+  "places.retry": "Rechercher à nouveau les lieux douteux",
+  "geo.partial": "{n} lieux n'ont pas pu être vérifiés : les services gratuits sont saturés. Cliquez à nouveau dans quelques minutes.",
+  "place.commonsName": "Images anciennes par nom de ville (Wikimedia)",
+  "place.oldTerm": "carte postale ancienne"
 }

@@ -67,7 +67,15 @@ const EVENT_TAGS: Record<string, EventType> = {
   CENS: 'residence', EMIG: 'other', IMMI: 'other', NATU: 'other', EVEN: 'other',
 };
 
-function toEvent(n: Node): LifeEvent {
+/** Notes are written inline or point to a shared NOTE record; some software stores HTML in them. */
+function notesOf(n: Node, shared: Map<string | undefined, Node>): string[] {
+  return n.children
+    .filter((c) => c.tag === 'NOTE')
+    .map((c) => (shared.get(c.value)?.value ?? c.value).replace(/<br\s*\/?>/gi, '\n').replace(/<\/?[a-z][^>]*>/gi, '').trim())
+    .filter((note) => note && !/^@[^@]+@$/.test(note));
+}
+
+function toEvent(n: Node, shared: Map<string | undefined, Node>): LifeEvent {
   const plac = child(n, 'PLAC');
   const map = child(plac, 'MAP');
   const lat = coordinate(value(map, 'LATI'));
@@ -80,15 +88,18 @@ function toEvent(n: Node): LifeEvent {
     place: plac?.value.trim() || undefined,
     coords: lat !== undefined && lon !== undefined ? [lon, lat] : undefined,
     address: address || undefined,
+    notes: notesOf(n, shared).join('\n') || undefined,
     detail: value(n, 'TYPE') ?? (n.tag === 'OCCU' ? n.value.trim() || undefined : undefined),
   };
 }
 
-const eventsOf = (n: Node) => n.children.filter((c) => c.tag in EVENT_TAGS).map(toEvent);
+const eventsOf = (n: Node, shared: Map<string | undefined, Node>) =>
+  n.children.filter((c) => c.tag in EVENT_TAGS).map((c) => toEvent(c, shared));
 
 export function parseGedcom(text: string): Tree {
   const nodes = toNodes(text.replace(/^\uFEFF/, ''));
   const objects = new Map(nodes.filter((n) => n.tag === 'OBJE').map((n) => [n.xref, n]));
+  const shared = new Map(nodes.filter((n) => n.tag === 'NOTE').map((n) => [n.xref, n]));
   const people = new Map<string, Person>();
   const families = new Map<string, Family>();
 
@@ -100,13 +111,14 @@ export function parseGedcom(text: string): Tree {
         id: n.xref,
         name: raw.replace(/\//g, ' ').replace(/\s+/g, ' ').trim() || '?',
         surname: /\/([^/]*)\//.exec(raw)?.[1].trim() || value(nameNode, 'SURN') || '',
-        events: eventsOf(n),
+        events: eventsOf(n, shared),
         famc: value(n, 'FAMC'),
         fams: n.children.filter((c) => c.tag === 'FAMS').map((c) => c.value.trim()),
         media: n.children
           .filter((c) => c.tag === 'OBJE')
           .map((c) => value(objects.get(c.value) ?? c, 'FILE'))
           .filter((f): f is string => !!f),
+        notes: notesOf(n, shared),
       });
     } else if (n.tag === 'FAM' && n.xref) {
       families.set(n.xref, {
@@ -114,7 +126,8 @@ export function parseGedcom(text: string): Tree {
         husband: value(n, 'HUSB'),
         wife: value(n, 'WIFE'),
         children: n.children.filter((c) => c.tag === 'CHIL').map((c) => c.value.trim()),
-        events: eventsOf(n),
+        events: eventsOf(n, shared),
+        notes: notesOf(n, shared),
       });
     }
   }

@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decode, parseDate, parseGedcom } from '../src/gedcom';
-import { guessMode, landmass, pickResult, type LonLat } from '../src/geo';
+import { cleanPlace, guessMode, landmass, pickResult, queriesFor, type LonLat } from '../src/geo';
 import { ancestors, defaultRoot, isLiving, journey } from '../src/model';
+import { suggestPlaces } from '../src/notes';
 
 const tree = parseGedcom(readFileSync('public/demo.ged', 'utf8'));
 
@@ -76,11 +77,60 @@ describe('geo', () => {
     expect(landmass([3.06, 36.75])).toBe('africa');
   });
 
+  it('cleans place names and prefers the right county', () => {
+    expect(cleanPlace('[Le Hameau] - Nantes, Loire-Atlantique, France')).toBe('Nantes, Loire-Atlantique, France');
+    expect(cleanPlace('(note), Lyon, 69000, Rhône, France')).toBe('Lyon, Rhône, France');
+    const town = (county: string, lon: number) => ({ geometry: { coordinates: [lon, 45] as LonLat }, properties: { name: 'Saint-Paul', county, osm_key: 'place' } });
+    expect(pickResult('Saint-Paul, Savoie, France', [town('Gironde', 0), town('Savoie', 6)]).coords).toEqual([6, 45]);
+  });
+
+  it('falls back to town and country', () => {
+    expect(queriesFor('Village, Province, Region, Spain')).toEqual(['Village, Province, Region, Spain', 'Village, Spain']);
+    expect(queriesFor('Nantes, France')).toEqual(['Nantes, France']);
+  });
+
   it('flags a geocoding result with a different name', () => {
     const feature = (name: string) => ({ geometry: { coordinates: nantes }, properties: { name, osm_key: 'place' } });
     expect(pickResult('Nantes, France', [feature('Nantes')]).status).toBe('ok');
     expect(pickResult('Bouzaréah, Alger', [feature('Alger')]).status).toBe('uncertain');
     expect(pickResult('Nowhere', []).status).toBe('notfound');
+  });
+});
+
+describe('notes', () => {
+  const known = ['Lyon, Rhône, France'];
+
+  it('suggests residences with their address and year', () => {
+    const [s] = suggestPlaces('En août 1951, elle habite 7 rue de la Gare à Lyon avec sa mère.', known);
+    expect(s).toMatchObject({ kind: 'residence', place: 'Lyon, Rhône, France', address: '7 rue de la Gare', year: 1951 });
+    expect(suggestPlaces('Maison familiale à Saint-Rémy.', known)[0].place).toBe('Saint-Rémy');
+    expect(suggestPlaces('Domiciliée rue des Lilas 14 bis.', known)[0].address).toBe('rue des Lilas 14 bis');
+  });
+
+  it('keeps a birth address and ignores sentences without a place to add', () => {
+    expect(suggestPlaces('Naissance confirmée. Né au 5 rue Victor Hugo.', known)[0]).toMatchObject({ kind: 'birth', address: '5 rue Victor Hugo' });
+    expect(suggestPlaces('Né à Lyon. Témoin : Paul, cultivateur à Bron.', known)).toEqual([]);
+  });
+
+  it('does not take a birth for a residence', () => {
+    const [s] = suggestPlaces('Né à Lyon le 3 mai 1889, domicilié 4 rue Neuve (Paris 15e).', ['Paris 15e, Paris, France']);
+    expect(s).toMatchObject({ place: 'Paris 15e, Paris, France', address: '4 rue Neuve' });
+    expect(s.year).toBeUndefined();
+  });
+
+  it('reads notes attached to people and events', () => {
+    const t = parseGedcom('0 @I1@ INDI\n1 NAME A /B/\n1 NOTE @N1@\n1 BIRT\n2 NOTE Born<br>at home\n0 @N1@ NOTE Shared\n1 CONT text\n');
+    const p = t.people.get('@I1@')!;
+    expect(p.notes).toEqual(['Shared\ntext']);
+    expect(p.events[0].notes).toBe('Born\nat home');
+  });
+});
+
+describe('deduced places', () => {
+  it('places an undated occupation where the person married', () => {
+    const t = parseGedcom('0 @I1@ INDI\n1 NAME A /B/\n1 OCCU Baker\n1 BIRT\n2 PLAC Nantes\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 PLAC Lyon\n');
+    const job = journey(t, t.people.get('@I1@')!, new Set()).find((e) => e.type === 'occupation');
+    expect(job).toMatchObject({ place: 'Lyon', placeDeduced: true });
   });
 });
 

@@ -47,6 +47,21 @@ export function sortEvents(events: LifeEvent[]): LifeEvent[] {
   return dated;
 }
 
+const ANCHORS: LifeEvent['type'][] = ['marriage', 'childBirth', 'residence', 'death', 'birth'];
+
+/** An occupation or residence without a place most likely happened where the person was then living. */
+function deducePlaces(events: LifeEvent[]): LifeEvent[] {
+  const placed = events.filter((e) => e.place);
+  return events.map((e) => {
+    if (e.place || (e.type !== 'occupation' && e.type !== 'residence')) return e;
+    const anchor = e.year !== undefined && placed.some((p) => p.year !== undefined)
+      ? placed.filter((p) => p.year !== undefined)
+          .reduce((a, b) => (Math.abs(b.year! - e.year!) < Math.abs(a.year! - e.year!) ? b : a))
+      : ANCHORS.map((type) => placed.find((p) => p.type === type)).find(Boolean);
+    return anchor ? { ...e, place: anchor.place, coords: anchor.coords, placeDeduced: true } : e;
+  });
+}
+
 /** Life journey: own events plus marriages and children's births deduced from family records. */
 export function journey(tree: Tree, p: Person, hidden: Set<string>): LifeEvent[] {
   const events = [...p.events];
@@ -63,7 +78,7 @@ export function journey(tree: Tree, p: Person, hidden: Set<string>): LifeEvent[]
       if (birth) events.push({ ...birth, type: 'childBirth', relative: c, deduced: true });
     }
   }
-  return sortEvents(events);
+  return sortEvents(deducePlaces(events));
 }
 
 export interface Ancestor {

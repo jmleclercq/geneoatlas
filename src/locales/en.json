@@ -67,7 +67,6 @@
   "geo.pending": "{n} places to locate. Their names will be sent to {host}.",
   "geo.start": "Locate the places",
   "geo.progress": "Locating… {done} / {total}",
-  "geo.error": "The geocoding service did not answer. Try again later.",
   "place.address": "Exact address (house, shop…)",
   "place.photos": "My photos",
   "place.stored": "Saved in this browser. Make a backup to keep them safe or move to another device.",
@@ -84,5 +83,19 @@
   "error.file": "This file could not be read.",
   "error.empty": "No person found in this file.",
   "error.photo": "The photo could not be saved.",
-  "confirm.restore": "Replace the current data and photos with this backup?"
+  "confirm.restore": "Replace the current data and photos with this backup?",
+  "geo.error": "The geocoding services did not answer. Try again later.",
+  "place.probable": "probable place",
+  "life.notes": "Notes from the file",
+  "notes.found": "Places found in the notes: {n}",
+  "notes.add": "Add to this person",
+  "notes.dismiss": "Ignore",
+  "notes.remove": "Remove this step",
+  "notes.town": "Town",
+  "notes.address": "Address",
+  "notes.year": "Year",
+  "places.retry": "Search doubtful places again",
+  "geo.partial": "{n} places could not be checked: the free services are busy. Click again in a few minutes.",
+  "place.commonsName": "Old pictures by town name (Wikimedia)",
+  "place.oldTerm": "old postcard"
 }

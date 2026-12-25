@@ -67,7 +67,6 @@
   "geo.pending": "{n} lugares por localizar. Sus nombres se enviarán a {host}.",
   "geo.start": "Localizar los lugares",
   "geo.progress": "Localizando… {done} / {total}",
-  "geo.error": "El servicio de geocodificación no respondió. Inténtelo más tarde.",
   "place.address": "Dirección exacta (casa, tienda…)",
   "place.photos": "Mis fotos",
   "place.stored": "Guardadas en este navegador. Haga una copia para protegerlas o cambiar de dispositivo.",
@@ -84,5 +83,19 @@
   "error.file": "No se pudo leer este archivo.",
   "error.empty": "No se encontró ninguna persona en este archivo.",
   "error.photo": "No se pudo guardar la foto.",
-  "confirm.restore": "¿Reemplazar los datos y fotos actuales con esta copia?"
+  "confirm.restore": "¿Reemplazar los datos y fotos actuales con esta copia?",
+  "geo.error": "Los servicios de geocodificación no respondieron. Inténtelo más tarde.",
+  "place.probable": "lugar probable",
+  "life.notes": "Notas del archivo",
+  "notes.found": "Lugares encontrados en las notas: {n}",
+  "notes.add": "Añadir a esta persona",
+  "notes.dismiss": "Ignorar",
+  "notes.remove": "Quitar esta etapa",
+  "notes.town": "Ciudad",
+  "notes.address": "Dirección",
+  "notes.year": "Año",
+  "places.retry": "Buscar de nuevo los lugares dudosos",
+  "geo.partial": "No se pudieron comprobar {n} lugares: los servicios gratuitos están saturados. Vuelva a intentarlo en unos minutos.",
+  "place.commonsName": "Imágenes antiguas por ciudad (Wikimedia)",
+  "place.oldTerm": "postal antigua"
 }

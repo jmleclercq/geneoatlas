@@ -3,6 +3,9 @@ import type { GeoEntry, Mode } from './geo';
 
 export interface Photo { id?: number; place: string; blob: Blob; caption: string }
 
+/** A place the user accepted from a note. */
+export interface Added { type: 'residence' | 'birth'; place: string; address?: string; year?: number; note: string }
+
 export interface Settings {
   gedcom?: string;
   demo?: boolean;
@@ -10,9 +13,12 @@ export interface Settings {
   geo: Record<string, GeoEntry>;
   addresses: Record<string, string>;
   modes: Record<string, Mode>;
+  /** Keyed by "id|name" so that another file cannot inherit them by accident. */
+  added: Record<string, Added[]>;
+  dismissed: string[];
 }
 
-export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, modes: {} });
+export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, modes: {}, added: {}, dismissed: [] });
 
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {

@@ -9,14 +9,15 @@ Explore your family tree on a map.
 - Animated life journey of each person, on foot, on horseback, by train, car, boat or plane
 - Ancestors coloured by branch
 - Towns where your family was most numerous
+- Addresses found in your notes, for you to confirm
 - Photos of houses and shops, taken or added on the spot
 - English, French, Spanish · light, dark and parchment themes
 
 ## Privacy
 There is no server and no account. Your GEDCOM file and photos stay in your browser. These requests do leave your device:
-- place names, sent to [Photon](https://photon.komoot.io) to find their position (only when you ask)
+- place names, sent to find their position (only when you ask): French ones to the [IGN geocoder](https://geoservices.ign.fr), the others to [Nominatim](https://nominatim.openstreetmap.org), and to [Photon](https://photon.komoot.io) as a last resort
 - map tiles from [OpenFreeMap](https://openfreemap.org) and IGN
-- image searches on Wikimedia Commons, and pictures linked in your GEDCOM (only when you ask)
+- image searches on Wikimedia Commons (other image sites open only when you click their link), and pictures linked in your GEDCOM (only when you ask)
 
 Living people are hidden by default. Make backups: a browser can erase its stored data.
 

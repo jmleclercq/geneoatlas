@@ -2,9 +2,10 @@ import './style.css';
 import { exportBackup, importBackup } from './backup';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom } from './gedcom';
-import { arc, GEOCODER_HOST, geocode, guessMode, MODES, type LonLat, type Mode } from './geo';
+import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, type LonLat, type Mode } from './geo';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
+import { suggestPlaces, type Suggestion } from './notes';
 import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf } from './model';
 import { allPhotos, deletePhoto, emptySettings, loadSettings, putPhoto, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
@@ -32,6 +33,9 @@ let oldPhotos = false;
 let geocoding: { done: number; total: number } | undefined;
 let showMedia = false;
 let message = '';
+/** Where to return after jumping to a person from somewhere else. */
+let back: { view: View; place?: string } | undefined;
+let shown = '';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const mapBox = h('div', { id: 'map' });
@@ -76,12 +80,113 @@ function placeCoords(): Map<string, LonLat | undefined> {
 
 const townName = (place: string) => place.split(',')[0].trim() || place;
 
+/* ---------- places found in notes ---------- */
+
+const keyOf = (p: Person) => `${p.id}|${p.name}`;
+
+function applyAdditions() {
+  for (const person of tree!.people.values()) {
+    person.events = person.events.filter((e) => e.added === undefined);
+    settings.added[keyOf(person)]?.forEach((a, i) => {
+      const birth = a.type === 'birth' ? person.events.find((e) => e.type === 'birth') : undefined;
+      if (birth) {
+        birth.address = a.address;
+        birth.place ??= a.place;
+        return;
+      }
+      person.events.push({
+        type: a.type, place: a.place, address: a.address, year: a.year,
+        sort: a.year ? a.year * 10000 : 0, notes: a.note, added: i,
+      });
+    });
+  }
+}
+
+/** Every note about a person, with the year of the event it is attached to. */
+function notesAbout(person: Person): { text: string; year?: number; label?: string }[] {
+  const families = person.fams.flatMap((id) => tree!.families.get(id) ?? []);
+  return [
+    ...person.notes.map((text) => ({ text })),
+    ...families.flatMap((f) => f.notes.map((text) => ({ text }))),
+    ...[person, ...families].flatMap((x) => x.events)
+      .filter((e) => e.notes && e.added === undefined)
+      .map((e) => ({ text: e.notes!, year: e.year, label: t(`event.${e.type}`) })),
+  ];
+}
+
+const suggestionId = (person: Person, s: Suggestion) => `${keyOf(person)}|${s.sentence}`;
+
+function suggestionsFor(person: Person): Suggestion[] {
+  const known = [...placeCoords().keys()];
+  const done = new Set(settings.added[keyOf(person)]?.map((a) => a.note));
+  const seen = new Set<string>();
+  return notesAbout(person)
+    .flatMap((n) => suggestPlaces(n.text, known, n.year))
+    .filter((s) => {
+      const id = suggestionId(person, s);
+      if (seen.has(id) || done.has(s.sentence) || settings.dismissed.includes(id)) return false;
+      seen.add(id);
+      return true;
+    });
+}
+
+function suggestionCard(person: Person, s: Suggestion) {
+  const field = (label: string, value: string, extra: Record<string, unknown> = {}) => {
+    const input = h('input', { type: 'text', value, ...extra });
+    return { input, row: h('label', { class: 'field' }, label, input) };
+  };
+  const town = field(t('notes.town'), s.place ?? '', { list: 'known-places' });
+  const address = field(t('notes.address'), s.address ?? '');
+  const year = field(t('notes.year'), s.year ? String(s.year) : '', { inputmode: 'numeric' });
+  return h('div', { class: 'suggestion' },
+    h('blockquote', {}, s.sentence),
+    town.row, address.row, year.row,
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', onclick: () => {
+        const place = town.input.value.trim();
+        if (!place) { town.input.focus(); return; }
+        (settings.added[keyOf(person)] ??= []).push({
+          type: s.kind, place, address: address.input.value.trim() || undefined,
+          year: Number(year.input.value) || undefined, note: s.sentence,
+        });
+        applyAdditions();
+        save();
+        render();
+      } }, t('notes.add')),
+      h('button', { class: 'btn alt', onclick: () => {
+        settings.dismissed.push(suggestionId(person, s));
+        save();
+        renderSide(false);
+      } }, t('notes.dismiss'))));
+}
+
+function openPerson(id: string, place?: string) {
+  map?.stop();
+  back = { view, place: openPlace };
+  personId = id;
+  view = 'life';
+  openPlace = undefined;
+  const at = place ? stopsOf(tree!.people.get(id)!).findIndex((s) => s.event.place === place) : -1;
+  step = at < 0 ? Infinity : at;
+  render();
+}
+
+function goBack() {
+  const to = back!;
+  back = undefined;
+  map?.stop();
+  view = to.view;
+  openPlace = to.place;
+  render();
+}
+
 /* ---------- loading ---------- */
 
 function useTree(text: string): boolean {
   const parsed = parseGedcom(text);
   if (!parsed.people.size) return false;
   tree = parsed;
+  applyAdditions();
   if (!settings.root || !tree.people.has(settings.root)) settings.root = defaultRoot(tree);
   // Start with the closest visible ancestor of the root person.
   const hide = hidden();
@@ -99,6 +204,7 @@ async function openGedcom(text: string, demo = false) {
   settings.gedcom = text;
   settings.demo = demo;
   settings.modes = {};
+  back = undefined;
   message = '';
   keepStorage();
   await save();
@@ -144,22 +250,32 @@ async function loadJson(file: File, use: (data: unknown) => void) {
   render();
 }
 
-async function locatePlaces() {
-  const pending = [...placeCoords()].filter(([name, c]) => !c && !settings.geo[name]).map(([name]) => name);
+async function locatePlaces(retry = false) {
+  if (geocoding) return;
+  const pending = [...placeCoords()]
+    .filter(([name, c]) => retry
+      ? ['uncertain', 'notfound'].includes(settings.geo[name]?.status ?? '')
+      : !c && !settings.geo[name])
+    .map(([name]) => name);
   geocoding = { done: 0, total: pending.length };
-  renderSide();
-  try {
-    for (const place of pending) {
-      settings.geo[place] = await geocode(place);
-      geocoding.done++;
+  message = '';
+  renderSide(false);
+  let failed = 0;
+  let inARow = 0;
+  for (const place of pending) {
+    try {
+      settings.geo[place] = await geocode(place, lang);
       await save();
-      renderSide();
-      await new Promise((r) => setTimeout(r, 600)); // be gentle with a free service
+      inARow = 0;
+    } catch {
+      failed++;
+      if (++inARow >= 4) { failed = pending.length - geocoding.done; break; } // the services are down
     }
-    message = '';
-  } catch {
-    message = t('geo.error');
+    geocoding.done++;
+    renderSide(false);
+    await new Promise((r) => setTimeout(r, 1000)); // be gentle with free services
   }
+  if (failed) message = t('geo.partial', { n: failed });
   geocoding = undefined;
   render();
 }
@@ -204,7 +320,9 @@ interface Stop { event: LifeEvent; at?: LonLat; from?: LonLat; mode?: Mode; key:
 
 function stopsOf(person: Person): Stop[] {
   let previous: LonLat | undefined;
-  return journey(tree!, person, hidden()).map((event, i) => {
+  // Undated occupations are not steps of the journey: they are listed under the name.
+  const events = journey(tree!, person, hidden()).filter((e) => e.type !== 'occupation' || e.year !== undefined);
+  return events.map((event, i) => {
     const at = coordsOf(event);
     const moved = at && previous && (at[0] !== previous[0] || at[1] !== previous[1]);
     const key = `${person.id}:${event.type}:${event.sort || i}:${event.place}`;
@@ -238,12 +356,20 @@ function lifeView(fit: boolean) {
   const death = yearOf(person, 'death', 'burial');
 
   const rows = stops.map((s, i) => h('div', { class: i === step ? 'row on' : 'row' },
-    h('button', { class: 'year', onclick: () => goTo(i) }, s.event.year ?? '?'),
+    h('button', { class: 'year', onclick: () => goTo(i) }, s.event.year ?? '—'),
     h('button', { class: 'grow', onclick: () => goTo(i) },
       t(`event.${s.event.type}`), s.event.detail ? ` · ${s.event.detail}` : '',
       s.event.relative ? ` · ${nameOf(s.event.relative, hide)}` : '',
       s.event.deduced ? h('span', { class: 'tag' }, t('life.deduced')) : '',
-      h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace'))),
+      h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace'),
+        s.event.placeDeduced ? ` (${t('place.probable')})` : ''),
+      s.event.address ? h('span', { class: 'muted block' }, `🏠 ${s.event.address}`) : ''),
+    s.event.added !== undefined && h('button', { class: 'mode', title: t('notes.remove'), 'aria-label': t('notes.remove'), onclick: () => {
+      settings.added[keyOf(person!)].splice(s.event.added!, 1);
+      applyAdditions();
+      save();
+      render();
+    } }, '🗑'),
     s.mode && h('button', {
       class: 'mode', title: `${t(`mode.${s.mode}`)} — ${t('mode.change')}`, 'aria-label': t(`mode.${s.mode}`),
       onclick: () => {
@@ -265,14 +391,34 @@ function lifeView(fit: boolean) {
   }
 
   const media = person.media.filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:'));
-  side.append(
-    ...personSearch(person.id, (id) => { map?.stop(); personId = id; step = Infinity; renderSide(); }),
+  const jobs = journey(tree!, person, hide).filter((e) => e.type === 'occupation');
+  const notes = notesAbout(person);
+  const suggestions = suggestionsFor(person);
+  const summary = h('div', { class: 'person-head' },
+    back ? h('button', { class: 'btn alt', onclick: goBack }, `← ${back.place ? townName(back.place) : t(`nav.${back.view}`)}`) : '',
     h('h2', {}, person.name),
-    h('p', { class: 'muted' }, birth || death ? `${birth ?? '?'} – ${death ?? ''}` : ''),
+    h('p', { class: 'muted' }, birth || death ? `${birth ?? '?'} – ${death ?? ''}` : ''));
+
+  side.append(
+    ...personSearch(person.id, (id) => { map?.stop(); back = undefined; personId = id; step = Infinity; renderSide(); }),
+    summary,
+    ...jobs.map((j) => h('p', {}, `💼 ${j.detail ?? t('event.occupation')}`,
+      j.place ? h('span', { class: 'muted' }, ` · ${townName(j.place)}${j.placeDeduced ? ` (${t('place.probable')})` : ''}`) : '')),
     h('h3', {}, t('life.title')),
     ...(stops.length ? rows : [h('p', { class: 'muted' }, t('life.empty'))]),
     stops.some((s) => s.from) ? h('button', { class: 'btn', onclick: () => play(stops) }, `▶ ${t('life.play')}`) : '',
   );
+  if (suggestions.length) {
+    side.append(h('details', { class: 'block-details', open: true },
+      h('summary', {}, t('notes.found', { n: suggestions.length })),
+      h('datalist', { id: 'known-places' }, [...placeCoords().keys()].sort().map((x) => h('option', { value: x }))),
+      ...suggestions.map((s) => suggestionCard(person!, s))));
+  }
+  if (notes.length) {
+    side.append(h('details', { class: 'block-details' },
+      h('summary', {}, t('life.notes')),
+      ...notes.map((n) => h('p', { class: 'note-text' }, n.label ? h('strong', {}, `${n.label} — `) : '', n.text))));
+  }
   if (media.length) {
     side.append(h('h3', {}, t('life.media')), showMedia
       ? h('div', { class: 'photos' }, [...new Set(media)].map((src) =>
@@ -339,7 +485,7 @@ function lineageView(fit: boolean) {
     h('h3', {}, t('lineage.branches')), ...branches,
     h('h3', {}, t('lineage.generations', { n: limit })), slider,
     h('h3', {}, t('lineage.count', { n: shown.length })),
-    ...shown.map((a) => h('button', { class: 'row', onclick: () => { personId = a.person.id; step = Infinity; setView('life'); } },
+    ...shown.map((a) => h('button', { class: 'row', onclick: () => openPerson(a.person.id) },
       h('span', { class: 'dot', style: `background:${colour(a.branch)}` }),
       h('span', {}, a.person.name, h('br'),
         h('span', { class: 'muted' }, `${t('lineage.generation', { n: a.generation })} · ${originOf(a.person)?.place ?? t('life.noplace')}`)))),
@@ -407,7 +553,10 @@ function placesView(fit: boolean) {
   }).sort((a, b) => order[a.status] - order[b.status] || a.place.localeCompare(b.place));
 
   const set = (place: string, value: Settings['geo'][string]) => { settings.geo[place] = value; save(); renderSide(); };
-  side.append(h('h2', {}, t('places.title')), ...rows.map(({ place, at, entry, status }) =>
+  const doubtful = rows.some((r) => r.status === 'uncertain' || r.status === 'notfound');
+  side.append(h('h2', {}, t('places.title')),
+    doubtful ? h('button', { class: 'btn alt wide', onclick: () => locatePlaces(true) }, t('places.retry')) : '',
+    ...rows.map(({ place, at, entry, status }) =>
     h('div', { class: 'place-row' },
       h('button', { class: 'row', onclick: () => { if (at) map?.flyTo(at); showPlace(place); } },
         h('span', {}, place, h('br'),
@@ -417,7 +566,7 @@ function placesView(fit: boolean) {
         h('button', { class: 'btn alt', onclick: async () => {
           const query = prompt(t('places.searchPrompt', { place }), place);
           if (!query) return;
-          try { set(place, await geocode(query)); } catch { alert(t('geo.error')); }
+          try { set(place, await geocode(query, lang)); } catch { alert(t('geo.error')); }
         } }, t('places.search')),
         status === 'uncertain' && h('button', { class: 'btn alt', onclick: () => set(place, { ...entry!, status: 'ok' }) }, t('places.confirm'))))));
 
@@ -474,45 +623,75 @@ function renderPlace() {
   });
 
   const commons = h('div', { class: 'photos' });
-  const loadCommons = async () => {
-    const url = 'https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&generator=geosearch' +
-      `&ggsnamespace=6&ggsradius=1500&ggslimit=12&ggscoord=${at![1]}%7C${at![0]}&prop=imageinfo&iiprop=url&iiurlwidth=320`;
+  /** Nearby finds geotagged pictures; by name also finds old postcards, which rarely have a position. */
+  const loadCommons = async (search: Record<string, string>) => {
+    const params = new URLSearchParams({
+      origin: '*', action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', ...search,
+    });
     try {
-      const pages = Object.values((await (await fetch(url)).json()).query?.pages ?? {}) as
+      const data = await (await fetch(`https://commons.wikimedia.org/w/api.php?${params}`)).json();
+      const pages = Object.values(data.query?.pages ?? {}) as
         { title: string; imageinfo?: { thumburl: string; descriptionurl: string }[] }[];
-      commons.replaceChildren(...(pages.length ? pages.flatMap((p) => p.imageinfo ? [h('figure', {},
+      const found = pages.flatMap((p) => (p.imageinfo ? [h('figure', {},
         h('a', { href: p.imageinfo[0].descriptionurl, target: '_blank', rel: 'noopener' },
-          h('img', { src: p.imageinfo[0].thumburl, alt: p.title })))] : []) : [h('p', { class: 'muted' }, t('place.commonsNone'))]));
+          h('img', { src: p.imageinfo[0].thumburl, alt: p.title })))] : []));
+      commons.replaceChildren(...(found.length ? found : [h('p', { class: 'muted' }, t('place.commonsNone'))]));
     } catch {
       commons.replaceChildren(h('p', { class: 'muted' }, t('place.commonsNone')));
     }
   };
+  const nearby = () => loadCommons({
+    generator: 'geosearch', ggsnamespace: '6', ggsradius: '5000', ggslimit: '12', ggscoord: `${at![1]}|${at![0]}`,
+  });
+  const byName = () => loadCommons({
+    generator: 'search', gsrnamespace: '6', gsrlimit: '12', gsrsearch: `filetype:bitmap "${townName(place)}" ${t('place.oldTerm')}`,
+  });
 
+  /** Sites with worldwide collections; nothing is sent until the link is opened. */
+  const searchLinks = () => {
+    const country = place.split(',').length > 1 ? place.split(',').at(-1)!.trim() : '';
+    const where = [settings.addresses[place], townName(place), country].filter(Boolean).join(' ');
+    const old = encodeURIComponent(`${where} ${t('place.oldTerm')}`);
+    const q = encodeURIComponent(townName(place));
+    return [
+      ['Google Images', `https://www.google.com/search?tbm=isch&q=${old}`],
+      ['Delcampe', `https://www.delcampe.net/en_GB/collectables/search?term=${q}`],
+      ['Flickr', `https://www.flickr.com/search/?text=${encodeURIComponent(where)}`],
+      ['Europeana', `https://www.europeana.eu/en/search?query=${q}`],
+    ].map(([name, href]) => h('a', { class: 'btn alt', href, target: '_blank', rel: 'noopener noreferrer' }, `${name} ↗`));
+  };
+
+  const addresses = [...new Set(mentions.flatMap((m) => (m.event.address ? [m.event.address] : [])))];
   placePanel.append(
     h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => { openPlace = undefined; renderPlace(); } }, '✕'),
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
     h('label', { class: 'field' }, t('place.address'), address),
+    ...addresses.map((a) => h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`)),
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
     fileButton(`📷 ${t('place.take')}`, 'image/*', add, 'btn', true), ' ',
     fileButton(t('place.add'), 'image/*', add),
     h('p', { class: 'muted small' }, t('place.stored')),
   );
-  if (at) {
-    placePanel.append(
-      h('h3', {}, t('place.more')),
-      h('button', { class: 'btn alt wide', onclick: loadCommons }, `🖼 ${t('place.commons')}`),
-      commons,
-      h('a', { class: 'btn alt wide', target: '_blank', rel: 'noopener noreferrer',
-        href: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${at[1]},${at[0]}` }, `🚶 ${t('place.street')}`),
-    );
-  }
+  placePanel.append(
+    h('h3', {}, t('place.more')),
+    at ? h('button', { class: 'btn alt wide', onclick: nearby }, `🖼 ${t('place.commons')}`) : '',
+    h('button', { class: 'btn alt wide', onclick: byName }, `🕰 ${t('place.commonsName')}`),
+    commons,
+    h('div', { class: 'links' }, searchLinks()),
+    at ? h('a', { class: 'btn alt wide', target: '_blank', rel: 'noopener noreferrer',
+      href: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${at[1]},${at[0]}` }, `🚶 ${t('place.street')}`) : '',
+  );
   placePanel.append(
     h('h3', {}, t('place.people')),
-    ...mentions.map((m) => h('button', { class: 'row', onclick: () => { personId = m.person.id; step = Infinity; setView('life'); } },
-      h('span', { class: 'year' }, m.event.year ?? '?'),
-      h('span', {}, m.person.name, h('br'), h('span', { class: 'muted' }, t(`event.${m.event.type}`))))),
+    ...[...new Set(mentions.map((m) => m.person))].map((person) => h('button', { class: 'row person', onclick: () => openPerson(person.id, place) },
+      h('span', { class: 'grow' }, h('strong', {}, person.name),
+        ...mentions.filter((m) => m.person === person).map((m) => h('span', { class: 'muted block' },
+          [m.event.year ?? '—', m.event.type === 'occupation' && m.event.detail ? m.event.detail : t(`event.${m.event.type}`), m.event.address]
+            .filter(Boolean).join(' · ')))),
+      h('span', { class: 'muted' }, '›'))),
   );
 }
 
@@ -520,6 +699,7 @@ function renderPlace() {
 
 function setView(v: View) {
   map?.stop();
+  back = undefined;
   view = v;
   openPlace = undefined;
   picking = undefined;
@@ -562,14 +742,17 @@ function renderHeader() {
 
 function renderSide(fit = true) {
   side.hidden = !tree;
-  const scroll = side.scrollTop;
+  // Keep the scroll position only while showing the same thing.
+  const key = view === 'life' ? `life:${personId}` : view;
+  const scroll = key === shown ? side.scrollTop : 0;
+  shown = key;
   side.replaceChildren();
   if (!tree) return;
   const pending = [...placeCoords()].filter(([name, c]) => !c && !settings.geo[name]).length;
   if (geocoding) side.append(h('p', { class: 'notice', role: 'status' }, t('geo.progress', geocoding)));
   else if (pending) {
-    side.append(h('div', { class: 'notice' }, h('p', {}, t('geo.pending', { n: pending, host: GEOCODER_HOST })),
-      h('button', { class: 'btn', onclick: locatePlaces }, t('geo.start'))));
+    side.append(h('div', { class: 'notice' }, h('p', {}, t('geo.pending', { n: pending, host: GEOCODER_HOSTS })),
+      h('button', { class: 'btn', onclick: () => locatePlaces() }, t('geo.start'))));
   }
   if (message) side.append(h('p', { class: 'notice' }, message));
   if (picking) side.append(h('p', { class: 'notice' }, t('places.clickMap', { place: picking })));

@@ -9,14 +9,15 @@ Explore su árbol genealógico en un mapa.
 - Recorrido vital animado: a pie, a caballo, en tren, en coche, en barco o en avión
 - Antepasados coloreados por rama
 - Ciudades donde la familia fue más numerosa
+- Direcciones detectadas en sus notas, para confirmar
 - Fotos de casas y tiendas, hechas o añadidas en el lugar
 - Inglés, francés, español · temas claro, oscuro y pergamino
 
 ## Privacidad
 No hay servidor ni cuenta. El GEDCOM y las fotos permanecen en su navegador. Estas peticiones sí salen del dispositivo:
-- los nombres de lugares, enviados a [Photon](https://photon.komoot.io) para localizarlos (solo si usted lo pide)
+- los nombres de lugares, enviados para localizarlos (solo si usted lo pide): los franceses al [geocodificador del IGN](https://geoservices.ign.fr), los demás a [Nominatim](https://nominatim.openstreetmap.org), y a [Photon](https://photon.komoot.io) como último recurso
 - el mapa base de [OpenFreeMap](https://openfreemap.org) y del IGN
-- las búsquedas en Wikimedia Commons y las imágenes enlazadas en el GEDCOM (solo si usted lo pide)
+- las búsquedas en Wikimedia Commons (los demás sitios solo se abren al pulsar su enlace) y las imágenes enlazadas en el GEDCOM (solo si usted lo pide)
 
 Las personas vivas se ocultan por defecto. Haga copias de seguridad: un navegador puede borrar sus datos.
 

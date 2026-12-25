@@ -11,6 +11,11 @@ export interface LifeEvent {
   coords?: [number, number]; // [lon, lat]
   address?: string;
   detail?: string;
+  notes?: string;
+  /** True when the place was guessed from another event of the same life. */
+  placeDeduced?: boolean;
+  /** Added by the user from a note. */
+  added?: number;
   /** True when the step comes from a relative's record, not the person's own. */
   deduced?: boolean;
   /** Other person involved (spouse or child). */
@@ -25,6 +30,7 @@ export interface Person {
   famc?: string;
   fams: string[];
   media: string[];
+  notes: string[];
 }
 
 export interface Family {
@@ -33,6 +39,7 @@ export interface Family {
   wife?: string;
   children: string[];
   events: LifeEvent[];
+  notes: string[];
 }
 
 export interface Tree {
