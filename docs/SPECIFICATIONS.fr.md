@@ -49,7 +49,7 @@ Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichi
 
 ### Sauvegarde et réutilisation
 - Tout est conservé dans le navigateur ; un fichier de sauvegarde permet de le restaurer, y compris sur un autre appareil.
-- Dossier de travail : la liste des modifications à reporter à la main dans le logiciel de généalogie (Markdown, une case par modification), et les photos ; les fichiers propres à l'application (sauvegardes) sont rangés à part dans `geneoatlas-data/`, avec un court mode d'emploi. L'application n'écrit jamais de GEDCOM. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
+- Dossier de travail : la liste des modifications à reporter à la main dans le logiciel de généalogie (Markdown, une case par modification), et les photos ; les fichiers propres à l'application (sauvegardes) sont rangés à part dans `geneoatlas-data/`, avec un court mode d'emploi. La liste de notes et ce mode d'emploi sont écrits dans la langue de l'interface, et réécrits quand elle change. L'application n'écrit jamais de GEDCOM. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
 - Rien de deviné par l'application n'est écrit dans les fichiers exportés.
 
 ### Fichiers de toute qualité

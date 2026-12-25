@@ -1157,13 +1157,21 @@ function setView(v: View) {
   render();
 }
 
+/** The work folder holds texts too: they are rewritten in the new language. */
+function useLanguage(code: string) {
+  setLang(code);
+  map?.setLanguage(lang);
+  render();
+  syncSoon();
+}
+
 function languageSelect() {
   return select(Object.entries(locales).map(([code, m]) => [code, m['meta.name'] ?? code]), lang,
-    (v) => { setLang(v); map?.setLanguage(lang); render(); }, t('label.language'));
+    useLanguage, t('label.language'));
 }
 
 const jsonButtons = () => [
-  fileButton(t('menu.language'), '.json', (f) => loadJson(f, (d) => { setLang(addLocale(d)); map?.setLanguage(lang); })),
+  fileButton(t('menu.language'), '.json', (f) => loadJson(f, (d) => useLanguage(addLocale(d)))),
   fileButton(t('menu.theme'), '.json', (f) => loadJson(f, (d) => applyTheme(addTheme(d).name))),
 ];
 
