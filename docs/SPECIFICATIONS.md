@@ -17,7 +17,7 @@ The version number, linked to its release notes, is shown on the welcome screen 
 
 ### Demonstration
 - An invented family of 29 people, AI-generated portraits, said so on screen (never photographs of real people presented as ancestors), real Paris addresses with photographs by Eugène Atget (public domain, credited).
-- The pictures of the demonstration are read from the site: they are never written into the user's data.
+- The pictures of the demonstration are read from the site: they are never written into the user's data. A returning visitor sees the current demonstration.
 
 ## Features
 

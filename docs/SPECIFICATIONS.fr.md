@@ -18,7 +18,7 @@ Le numéro de version, lié aux notes de la version, est affiché sur l’écran
 
 ### Démonstration
 - Une famille inventée de 29 personnes, des portraits générés par IA et signalés comme tels à l’écran (jamais des photos de personnes réelles présentées comme des ancêtres), des adresses réelles à Paris avec des photos d’Eugène Atget (domaine public, créditées).
-- Les images de la démonstration sont lues depuis le site : elles ne sont jamais écrites dans les données de l’utilisateur.
+- Les images de la démonstration sont lues depuis le site : elles ne sont jamais écrites dans les données de l’utilisateur. Un visiteur qui revient voit la démonstration à jour.
 
 ## 4. Fonctions de la version 1
 

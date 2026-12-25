@@ -1630,6 +1630,8 @@ async function start() {
   try {
     settings = await loadSettings();
     await reloadPhotos();
+    // A visitor who comes back gets today's demonstration, not the copy kept from last time.
+    if (settings.demo) settings.gedcom = await fetch('demo.ged').then((r) => (r.ok ? r.text() : settings.gedcom)).catch(() => settings.gedcom);
     if (settings.gedcom) useTree(settings.gedcom);
     await findFolder();
   } catch {
