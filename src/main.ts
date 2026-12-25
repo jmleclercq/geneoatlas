@@ -1290,9 +1290,13 @@ function renderPlace() {
     ...personBlock,
     ...addresses.slice(0, 3).flatMap(addressBlock),
     others,
+  );
+  // One button per destination: on a journey with an address, pictures go to the address.
+  const toAddress = !!person && addresses.length > 0;
+  if (figures.length || !toAddress) placePanel.append(
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
-    fileButton(`📁 ${t('place.add')}`, 'image/*', add, 'btn'),
+    toAddress ? '' : fileButton(`📁 ${t(addresses.length ? 'place.addTown' : 'place.add')}`, 'image/*', add, 'btn'),
     h('p', { class: 'muted small' }, t(folderState === 'ready' && !settings.demo ? 'place.storedFolder' : 'place.stored')),
   );
   placePanel.append(

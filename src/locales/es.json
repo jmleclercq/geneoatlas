@@ -116,6 +116,7 @@
   "storage.leaveHint": "La carpeta ya no se actualiza; no se borra nada de ella.",
   "photo.town": "Foto de la ciudad",
   "place.addAt": "Añadir una foto de esta dirección",
+  "place.addTown": "Añadir una foto de la ciudad",
   "folder.demo": "La familia de demostración no se guarda en la carpeta. Abra su archivo.",
   "home.add": "Añadir un domicilio",
   "home.undated": "Sin fecha",

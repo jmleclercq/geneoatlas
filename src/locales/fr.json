@@ -116,6 +116,7 @@
   "storage.leaveHint": "Le dossier n'est plus mis à jour ; rien n'y est effacé.",
   "photo.town": "Photo de la ville",
   "place.addAt": "Ajouter une photo de cette adresse",
+  "place.addTown": "Ajouter une photo de la ville",
   "folder.demo": "La famille de démonstration n'est pas enregistrée dans le dossier. Ouvrez votre fichier.",
   "home.add": "Ajouter un domicile",
   "home.undated": "Sans date",
