@@ -13,6 +13,7 @@ There is no application server: the only server code is an optional helper for t
 | `src/gedcom.ts` | Reads GEDCOM 5.5.1 and 7, dates included (French Republican calendar too) |
 | `src/model.ts` | Life journey, ancestors, places, living people |
 | `src/notes.ts` | Finds residences and birth places in notes |
+| `src/sheet.ts` | Height of the panel on a phone |
 | `src/geo.ts` | Geocoding and address search, distances, route curve |
 | `src/around.ts` | Pictures of one address: matching, aerial view, street photo |
 | `src/map.ts` | Map, markers, walking character |

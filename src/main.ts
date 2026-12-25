@@ -1,3 +1,4 @@
+import { sheetHandle } from './sheet';
 import './style.css';
 import { zipSync } from 'fflate';
 import { buildBackup, download, importBackup } from './backup';
@@ -71,7 +72,10 @@ const side = h('aside', { id: 'side', class: 'card' });
 const placePanel = h('aside', { id: 'place', class: 'card' });
 const welcome = h('div', { id: 'welcome' });
 const folderDialog = h('dialog', { id: 'folder', class: 'card' });
-app.append(mapBox, header, side, placePanel, welcome, folderDialog);
+const overview = h('button', { id: 'overview', class: 'card', onclick: () => { map?.stop(); step = Infinity; renderSide(true); } });
+const grip = h('button', { id: 'grip' });
+app.append(mapBox, header, side, placePanel, overview, grip, welcome, folderDialog);
+sheetHandle(grip);
 let map: MapView | undefined;
 
 /* ---------- data helpers ---------- */
@@ -769,7 +773,7 @@ function lifeView(fit: boolean) {
     h('button', { class: 'grow', onclick: () => goTo(i) },
       t(`event.${s.event.type}`), s.event.detail ? ` · ${s.event.detail}` : '',
       s.event.relative ? ` · ${nameOf(s.event.relative, hide)}` : '',
-      s.event.deduced ? h('span', { class: 'tag' }, t('life.deduced')) : '',
+      s.event.deduced ? h('span', { class: 'tag', title: t('life.deducedHint') }, t('life.deduced')) : '',
       h('br'), h('span', { class: 'muted' }, s.event.place ? readable(s.event.place) : t('life.noplace')),
       s.event.address ? h('span', { class: 'muted block' }, `🏠 ${s.event.address}`) : ''),
     ...editButtons(person!, s.event)));
@@ -1064,7 +1068,7 @@ function addressPictures(address: string, place: string, exact?: LonLat, owner?:
   const key = `${address}|${place}|${exact ?? ''}|${owner ?? ''}|${lang}`;
   const known = addressBlocks.get(key);
   if (known) { markSaved(known); return known; }
-  const block = h('div', {}, h('p', { class: 'muted' }, '…'));
+  const block = h('div', {}, h('p', { class: 'muted small' }, t('address.loading')));
   addressBlocks.set(key, block);
 
   const figure = (src: string, href: string, caption: string, kind = '') => {
@@ -1222,11 +1226,11 @@ function renderPlace() {
     return shown ? [{ p, home }] : [];
   });
   const figures = concerned.map(({ p, home }) => {
-    const caption = h('input', {
-      type: 'text', value: p.caption, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
+    const caption = h('textarea', {
+      rows: 2, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
       // An older picture is tied to its address by its caption: record the address before it changes.
       onchange: async () => { p.address ??= home?.address; p.caption = caption.value; await updatePhoto(p); },
-    });
+    }, p.caption);
     const owner = mentions.find((m) => keyOf(m.person) === p.person)?.person;
     const who = h('p', { class: 'muted small' }, home
       ? `🏠 ${home.address} · ${home.people.map((x) => x.name).join(', ')}`
@@ -1411,7 +1415,9 @@ const jsonButtons = () => [
 
 function renderHeader() {
   const views: View[] = ['life', 'lineage', 'towns', 'places'];
-  header.hidden = !tree;
+  header.hidden = overview.hidden = grip.hidden = !tree;
+  overview.textContent = `⌖ ${t('map.overview')}`;
+  grip.setAttribute('aria-label', t('panel.resize'));
   header.replaceChildren(
     h('div', { class: 'card brand' }, 'Geneo', h('i', {}, 'Atlas')),
     h('nav', { class: 'card' }, views.map((v) => h('button', { class: v === view ? 'on' : '', onclick: () => setView(v) }, t(`nav.${v}`)))),
@@ -1427,7 +1433,7 @@ function renderHeader() {
         h('div', { class: 'card menu' },
           h('label', { class: 'field' }, t('label.language'), languageSelect()),
           h('label', { class: 'field' }, t('label.theme'),
-            select(Object.keys(themes).map((n) => [n, n]), currentTheme(), (v) => { applyTheme(v); renderSide(false); }, t('label.theme'))),
+            select(Object.keys(themes).map((n) => [n, ['Light', 'Dark', 'Parchment'].includes(n) ? t(`theme.${n}`) : n]), currentTheme(), (v) => { applyTheme(v); renderSide(false); }, t('label.theme'))),
           fileButton(t('menu.open'), '.ged', openFile),
           ...jsonButtons()))),
   );
@@ -1470,10 +1476,11 @@ function renderWelcome() {
     languageSelect(),
     h('h2', {}, t('welcome.title')),
     h('p', { class: 'muted' }, t('welcome.privacy')),
-    h('div', { class: 'drop' }, h('p', {}, t('welcome.drop')), fileButton(t('welcome.choose'), '.ged', openFile)),
-    h('button', { class: 'btn', onclick: openDemo }, t('welcome.demo')),
+    h('div', { class: 'drop' }, h('p', {}, t('welcome.drop')), fileButton(t('welcome.choose'), '.ged', openFile, 'btn')),
+    h('button', { class: 'btn alt', onclick: openDemo }, t('welcome.demo')),
+    h('p', { class: 'muted small again' }, t('welcome.again')),
     h('p', {}, fileButton(t('folder.resume'), '.json', (f) => restore(f)), ' ',
-      h('button', { class: 'btn alt', onclick: openFolder }, `📁 ${t('folder.button')}`)),
+      server || picker ? h('button', { class: 'btn alt', onclick: openFolder }, `📁 ${t('welcome.folder')}`) : ''),
     message ? h('p', { class: 'notice' }, message) : ''));
 }
 

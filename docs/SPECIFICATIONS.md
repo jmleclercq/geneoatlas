@@ -70,6 +70,11 @@ The application accepts sparse files (names and a few places) as well as detaile
 - A picture of the GEDCOM is shown only when its file belongs to one person: a file shared by several is a placeholder.
 - The list of places opens when there is nothing to fix, and can be searched.
 
+### Welcome and phone
+- The welcome screen puts the user’s file first and says what leaves the device. Resuming earlier work is offered apart.
+- On a phone the panel has a handle: three heights, by dragging or tapping it.
+- A button brings back the whole view of the map.
+
 ## Out of scope
 Online sharing, editing relationships or names.
 

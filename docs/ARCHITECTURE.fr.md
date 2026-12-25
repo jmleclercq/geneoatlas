@@ -13,6 +13,7 @@ Il n'y a pas de serveur d'application : le seul code serveur est une aide facult
 | `src/gedcom.ts` | Lecture des GEDCOM 5.5.1 et 7, dates comprises (calendrier républicain aussi) |
 | `src/model.ts` | Parcours de vie, ancêtres, lieux, personnes vivantes |
 | `src/notes.ts` | Repère domiciles et lieux de naissance dans les notes |
+| `src/sheet.ts` | Hauteur du panneau sur téléphone |
 | `src/geo.ts` | Géocodage et recherche d'adresse, distances, courbe du trajet |
 | `src/around.ts` | Images d'une adresse : concordance, vue aérienne, photo de rue |
 | `src/map.ts` | Carte, repères, petit personnage |

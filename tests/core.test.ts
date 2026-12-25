@@ -9,6 +9,7 @@ import { decode, parseDate, parseGedcom } from '../src/gedcom';
 import { cleanPlace, pickResult, queriesFor, type LonLat } from '../src/geo';
 import { ancestors, defaultRoot, isLiving, journey, readable, photoAddress, ownPictures } from '../src/model';
 import { suggestPlaces } from '../src/notes';
+import { nearest } from '../src/sheet';
 
 const tree = parseGedcom(readFileSync('public/demo.ged', 'utf8'));
 
@@ -160,6 +161,12 @@ describe('pictures of a file', () => {
       `0 ${id} INDI\n1 OBJE\n2 FILE silhouette.png\n${i ? '' : '1 OBJE\n2 FILE portrait.jpg\n'}`).join('') + '0 TRLR');
     expect(ownPictures(file, file.people.get('@I1@')!)).toEqual(['portrait.jpg']);
     expect(ownPictures(file, file.people.get('@I2@')!)).toEqual([]);
+  });
+});
+
+describe('panel on a phone', () => {
+  it('settles on the nearest height', () => {
+    expect([0.05, 0.4, 0.7].map(nearest)).toEqual([0.2, 0.45, 0.82]);
   });
 });
 
