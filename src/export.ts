@@ -84,6 +84,7 @@ export function enrichGedcom(original: string, e: Enrichment): string {
         event = setLine([block[0], ...event], 'PLAC', edit.place);
       }
       if (edit?.address) event = setLine(event, 'ADDR', edit.address);
+      if (edit?.date) event = setLine(event, 'DATE', edit.date);
       return addMap(event, edit?.coords ? () => edit.coords : e.coords);
     });
     const extra = added.filter((a) => !(a.type === 'birth' && birthSeen)).flatMap((a) =>

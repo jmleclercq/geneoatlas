@@ -55,6 +55,24 @@ export function parseDate(raw = ''): { year?: number; sort: number } {
   return { year, sort: year * 10000 + month * 100 + day };
 }
 
+/** Turns a typed date (12/05/1965, 05/1965 or 1965) into its GEDCOM form. */
+export function toGedcomDate(input: string): string | undefined {
+  const m = /^(?:(?:(\d{1,2})[/.-])?(\d{1,2})[/.-])?(\d{4})$/.exec(input.trim());
+  if (!m) return undefined;
+  const [, day, month, year] = m;
+  if (month && !MONTHS[Number(month) - 1]) return undefined;
+  if (day && new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).getUTCDate() !== Number(day)) return undefined;
+  return [day && Number(day), month && MONTHS[Number(month) - 1], year].filter(Boolean).join(' ');
+}
+
+/** The reverse, from the sortable form yyyymmdd of a date. */
+export function typedDate(sort: number) {
+  if (!sort) return '';
+  const two = (n: number) => String(n).padStart(2, '0');
+  const [year, month, day] = [Math.floor(sort / 10000), Math.floor(sort / 100) % 100, sort % 100];
+  return [day && two(day), month && two(month), year].filter(Boolean).join('/');
+}
+
 function coordinate(raw: string | undefined): number | undefined {
   const m = /^([NSEW])?\s*(-?\d+(?:\.\d+)?)$/i.exec(raw ?? '');
   if (!m) return undefined;

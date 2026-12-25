@@ -1,3 +1,4 @@
+import { toGedcomDate, typedDate } from '../src/gedcom';
 import { bearing, matchAddress } from '../src/around';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -183,5 +184,17 @@ describe('pictures of an address', () => {
   it('knows which way a photo has to look', () => {
     expect(bearing([0, 0], [0, 1])).toBe(0);
     expect(bearing([0, 0], [1, 0])).toBe(90);
+  });
+});
+
+describe('typed dates', () => {
+  it('converts to and from the GEDCOM form', () => {
+    expect(toGedcomDate('12/05/1965')).toBe('12 MAY 1965');
+    expect(toGedcomDate('5.1965')).toBe('MAY 1965');
+    expect(toGedcomDate('1965')).toBe('1965');
+    expect(toGedcomDate('31/02/1965')).toBeUndefined();
+    expect(toGedcomDate('1/13/1965')).toBeUndefined();
+    expect(typedDate(19650512)).toBe('12/05/1965');
+    expect(typedDate(19650000)).toBe('1965');
   });
 });

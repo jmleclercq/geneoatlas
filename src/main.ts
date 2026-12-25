@@ -4,7 +4,7 @@ import { buildBackup, download, importBackup } from './backup';
 import { csv, enrichGedcom, slug, type WorkFile } from './export';
 import { browserTarget, serverStatus, serverTarget, setServerFolder, type ServerStatus, type Target } from './folder';
 import { fileButton, h } from './dom';
-import { decode, parseGedcom } from './gedcom';
+import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, searchAddress, type LonLat, type Mode } from './geo';
 import { aerialUrl, locateAddress, streetPhotos, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
@@ -123,6 +123,7 @@ function rebuild() {
     if (edit.place && edit.place !== e.place) { e.place = edit.place; e.coords = undefined; }
     if (edit.address) e.address = edit.address;
     if (edit.coords) { e.coords = edit.coords; e.precise = true; }
+    if (edit.date) Object.assign(e, parseDate(edit.date));
   });
   for (const family of parsed.families.values()) correct(familyKey(family), family.events);
   for (const person of parsed.people.values()) {
@@ -149,14 +150,16 @@ function changed() {
   render();
 }
 
-interface HomeValues { place: string; address?: string; year?: number; coords?: LonLat }
+interface HomeValues { place: string; address?: string; year?: number; coords?: LonLat; date?: string }
 
 /** Town, address and year, with a worldwide address search or a click on the map to set the exact position. */
-function homeForm(initial: Partial<HomeValues>, withYear: boolean, onSave: (v: HomeValues) => void, extra: Node[] = []) {
+/** A home takes a year; an event from the file takes a full date and may have no town. */
+function homeForm(initial: Partial<HomeValues>, isHome: boolean, onSave: (v: HomeValues) => void, extra: Node[] = []) {
   let coords = initial.coords;
   const town = h('input', { type: 'text', list: 'known-places', value: initial.place ?? '' });
   const address = h('input', { type: 'text', value: initial.address ?? '' });
   const year = h('input', { type: 'text', inputmode: 'numeric', value: initial.year ? String(initial.year) : '' });
+  const date = h('input', { type: 'text', value: initial.date ?? '', placeholder: t('edit.dateFormat') });
   const status = h('p', { class: 'muted small' }, coords ? `📍 ${t('home.exact')}` : '');
   const results = h('div');
   // A position belongs to the text it was found for.
@@ -187,7 +190,7 @@ function homeForm(initial: Partial<HomeValues>, withYear: boolean, onSave: (v: H
     h('datalist', { id: 'known-places' }, [...placeCoords().keys()].sort().map((x) => h('option', { value: x }))),
     h('label', { class: 'field' }, t('notes.town'), town),
     h('label', { class: 'field' }, t('notes.address'), address),
-    withYear ? h('label', { class: 'field' }, t('notes.year'), year) : '',
+    isHome ? h('label', { class: 'field' }, t('notes.year'), year) : h('label', { class: 'field' }, t('edit.date'), date),
     h('div', { class: 'actions' },
       h('button', { class: 'btn alt', onclick: search }, `🔍 ${t('home.search')}`),
       h('button', { class: 'btn alt', onclick: () => {
@@ -197,12 +200,16 @@ function homeForm(initial: Partial<HomeValues>, withYear: boolean, onSave: (v: H
     results, status,
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => {
-        if (!town.value.trim()) { town.focus(); return; }
+        if (isHome && !town.value.trim()) { town.focus(); return; }
+        const typed = date.value.trim();
+        // An untouched date keeps what the file says, including words such as "about".
+        const changedDate = typed !== (initial.date ?? '') ? toGedcomDate(typed) : undefined;
+        if (typed !== (initial.date ?? '') && typed && !changedDate) { date.focus(); return; }
         editing = undefined;
         pointing = undefined;
         onSave({
           place: town.value.trim(), address: address.value.trim() || undefined,
-          year: Number(year.value) || undefined, coords,
+          year: Number(year.value) || undefined, coords, date: changedDate,
         });
       } }, t('edit.save')),
       h('button', { class: 'btn alt', onclick: () => { editing = undefined; pointing = undefined; renderSide(false); } }, t('action.close')),
@@ -223,8 +230,9 @@ function editForm(person: Person, e: LifeEvent) {
     editing = undefined;
     changed();
   } }, t('edit.reset'))] : [];
-  return homeForm({ place: e.place, address: e.address, coords: e.precise ? e.coords : undefined }, false, ({ place, address, coords }) => {
-    settings.edits[ref] = { place, address, coords };
+  const initial = { place: e.place, address: e.address, coords: e.precise ? e.coords : undefined, date: typedDate(e.sort) };
+  return homeForm(initial, false, ({ place, address, coords, date }) => {
+    settings.edits[ref] = { place: place || undefined, address, coords, date: date ?? settings.edits[ref]?.date };
     changed();
   }, reset);
 }

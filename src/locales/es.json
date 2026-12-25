@@ -136,5 +136,7 @@
   "address.noStreet": "Ninguna foto de calle orientada hacia este punto.",
   "address.streetOnly": "Solo se encontró la calle, no el número.",
   "address.notFound": "No se encontró esta calle en esta localidad: quizá cambió de nombre. Sitúe la casa en el mapa con ✏️.",
-  "address.failed": "Los servicios de imágenes no respondieron."
+  "address.failed": "Los servicios de imágenes no respondieron.",
+  "edit.date": "Fecha",
+  "edit.dateFormat": "dd/mm/aaaa o año"
 }

@@ -24,7 +24,13 @@ export interface Added {
 }
 
 /** A correction of an event of the file. */
-export interface Edit { place?: string; address?: string; coords?: [number, number] }
+export interface Edit {
+  place?: string;
+  address?: string;
+  coords?: [number, number];
+  /** In GEDCOM form, such as 12 MAY 1965. */
+  date?: string;
+}
 
 export interface Settings {
   gedcom?: string;
