@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 — 2026-12-25
+
+- A saved view of an address is no longer shown twice.
+
 ## 1.0.0 — 2026-12-25
 
 First public version, under the PolyForm Noncommercial 1.0.0 licence.
