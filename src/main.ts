@@ -1,7 +1,8 @@
 import './style.css';
 import { zipSync, strToU8 } from 'fflate';
 import { buildBackup, download, importBackup } from './backup';
-import { csv, enrichGedcom, slug, writeFolder, type WorkFile } from './export';
+import { csv, enrichGedcom, slug, type WorkFile } from './export';
+import { browserTarget, serverStatus, serverTarget, setServerFolder, type ServerStatus, type Target } from './folder';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, type LonLat, type Mode } from './geo';
@@ -40,8 +41,11 @@ let back: { view: View; place?: string } | undefined;
 let shown = '';
 /** Event being corrected. */
 let editing: string | undefined;
-let folder: FileSystemDirectoryHandle | undefined;
+/** Where work is saved on disk; `locked` means it needs a click before being written again. */
+let target: Target | undefined;
 let folderState: 'none' | 'ready' | 'locked' | 'error' = 'none';
+let server: ServerStatus | undefined;
+let handle: FileSystemDirectoryHandle | undefined;
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const mapBox = h('div', { id: 'map' });
@@ -49,7 +53,8 @@ const header = h('header');
 const side = h('aside', { id: 'side', class: 'card' });
 const placePanel = h('aside', { id: 'place', class: 'card' });
 const welcome = h('div', { id: 'welcome' });
-app.append(mapBox, header, side, placePanel, welcome);
+const folderDialog = h('dialog', { id: 'folder', class: 'card' });
+app.append(mapBox, header, side, placePanel, welcome, folderDialog);
 let map: MapView | undefined;
 
 /* ---------- data helpers ---------- */
@@ -215,18 +220,21 @@ async function exportZip() {
 let syncTimer = 0;
 let writing = Promise.resolve();
 
+/** The demo family is never written over someone's work. */
 function syncSoon() {
-  if (!folder || folderState === 'locked' || !tree) return;
+  if (!target || folderState === 'locked' || !tree || settings.demo) return;
+  const to = target;
   clearTimeout(syncTimer);
   syncTimer = window.setTimeout(() => {
     writing = writing.then(async () => {
       try {
-        await writeFolder(folder!, await workFiles());
+        await to.write(await workFiles());
         folderState = 'ready';
       } catch {
         folderState = 'error';
       }
       renderHeader();
+      renderFolder();
     });
   }, 800);
 }
@@ -238,33 +246,100 @@ type Permitted = FileSystemDirectoryHandle & {
 };
 const picker = (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker;
 
-async function chooseFolder() {
+/** Starts saving into a folder, after making sure earlier work there is not lost by mistake. */
+async function connect(next: Target) {
+  const previous = await next.readBackup();
+  if (previous) {
+    if (confirm(t('folder.load'))) {
+      // If it cannot be read, leave the folder untouched.
+      if (!(await restore(new File([previous], 'backup.json'), false))) return false;
+    } else if (!tree || settings.demo || !confirm(t('folder.overwrite'))) return false;
+    await next.write([{ path: 'geneoatlas-backup.previous.json', blob: previous }]);
+  }
+  target = next;
+  folderState = 'ready';
+  syncSoon();
+  return true;
+}
+
+async function chooseServerFolder(path: string) {
+  try {
+    server = await setServerFolder(path);
+    // This browser remembers that it may write there.
+    if (await connect(serverTarget(server.path!))) localStorage.setItem('workfolder', server.path!);
+  } catch {
+    alert(t('folder.refused'));
+  }
+  render();
+}
+
+async function chooseBrowserFolder() {
   let chosen: FileSystemDirectoryHandle;
   try {
     chosen = await picker!({ mode: 'readwrite' });
   } catch {
     return; // cancelled
   }
-  // Never overwrite an earlier work folder without asking, and keep a copy of it.
-  const previous = await chosen.getFileHandle('geneoatlas-backup.json').then((f) => f.getFile()).catch(() => undefined);
-  if (previous) {
-    if (confirm(t('folder.load'))) await restore(new File([previous], previous.name), false);
-    else if (!confirm(t('folder.overwrite'))) return;
-    await writeFolder(chosen, [{ path: 'geneoatlas-backup.previous.json', blob: previous }]);
+  if (await connect(browserTarget(chosen))) {
+    handle = chosen;
+    await saveFolder(chosen);
   }
-  folder = chosen;
-  folderState = 'ready';
-  await saveFolder(chosen);
-  syncSoon();
   render();
 }
 
 /** Browsers ask again for the permission after a restart, on a click. */
 async function reconnectFolder() {
-  if ((await (folder as Permitted).requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
+  if ((await (handle as Permitted).requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
   folderState = 'ready';
   syncSoon();
   renderHeader();
+  renderFolder();
+}
+
+async function findFolder() {
+  server = await serverStatus();
+  if (server) {
+    if (!server.path) return;
+    target = serverTarget(server.path);
+    // Another browser, or cleared data: ask before writing over the folder's content.
+    folderState = localStorage.getItem('workfolder') === server.path ? 'ready' : 'locked';
+  } else if (picker && (handle = await loadFolder())) {
+    target = browserTarget(handle);
+    folderState = (await (handle as Permitted).queryPermission?.({ mode: 'readwrite' })) === 'granted' ? 'ready' : 'locked';
+  }
+}
+
+function renderFolder() {
+  if (!folderDialog.open) return;
+  const parts: (Node | string)[] = [
+    h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => folderDialog.close() }, '✕'),
+    h('h2', {}, `📁 ${t('folder.title')}`),
+    h('p', {}, target ? t(`folder.${folderState}`, { name: target.name }) : t('folder.none')),
+  ];
+  if (settings.demo) parts.push(h('p', { class: 'notice' }, t('folder.demo')));
+  if (server) {
+    const path = h('input', { type: 'text', value: server.path ?? server.suggestion });
+    parts.push(
+      h('label', { class: 'field' }, t('folder.path'), path),
+      h('button', { class: 'btn wide', onclick: () => chooseServerFolder(path.value) }, t('folder.use')),
+      h('p', { class: 'muted small' }, t('folder.server')));
+  } else if (picker) {
+    parts.push(
+      folderState === 'locked' || folderState === 'error'
+        ? h('button', { class: 'btn wide', onclick: reconnectFolder }, t('folder.reconnect')) : '',
+      h('button', { class: 'btn wide', onclick: chooseBrowserFolder }, t('menu.folder')));
+  } else {
+    parts.push(h('p', { class: 'muted' }, t('folder.unsupported')));
+  }
+  parts.push(
+    h('p', { class: 'muted small' }, t('folder.content')),
+    tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '');
+  folderDialog.replaceChildren(...parts);
+}
+
+function openFolder() {
+  folderDialog.showModal();
+  renderFolder();
 }
 
 /** Every note about a person, with the year of the event it is attached to. */
@@ -389,8 +464,9 @@ async function reloadPhotos() {
   photos = (await allPhotos()).map((p) => ({ ...p, url: URL.createObjectURL(p.blob) }));
 }
 
-async function restore(file: File, ask = true) {
-  if (ask && tree && !confirm(t('confirm.restore'))) return;
+async function restore(file: File, ask = true): Promise<boolean> {
+  if (ask && tree && !confirm(t('confirm.restore'))) return false;
+  let done = true;
   try {
     settings = await importBackup(file);
     await reloadPhotos();
@@ -399,8 +475,11 @@ async function restore(file: File, ask = true) {
     message = '';
   } catch {
     message = t('error.file');
+    done = false;
   }
   render();
+  syncSoon();
+  return done;
 }
 
 async function loadJson(file: File, use: (data: unknown) => void) {
@@ -898,8 +977,8 @@ function renderHeader() {
     h('div', { class: 'card brand' }, 'Geneo', h('i', {}, 'Atlas')),
     h('nav', { class: 'card' }, views.map((v) => h('button', { class: v === view ? 'on' : '', onclick: () => setView(v) }, t(`nav.${v}`)))),
     h('div', { class: 'card tools' },
-      folderState === 'locked' || folderState === 'error'
-        ? h('button', { class: 'warn', onclick: reconnectFolder }, `⚠️ ${t('folder.reconnect')}`) : '',
+      h('button', { class: folderState === 'locked' || folderState === 'error' ? 'warn' : '', onclick: openFolder },
+        `📁 ${t('folder.button')}${folderState === 'ready' ? ' ✓' : folderState === 'none' ? '' : ' ⚠️'}`),
       h('button', { class: oldPhotos ? 'on' : '', title: t('map.old'), 'aria-label': t('map.old'), 'aria-pressed': String(oldPhotos),
         onclick: () => { oldPhotos = !oldPhotos; map?.setOld(oldPhotos); renderHeader(); } }, '🕰 1950'),
       h('button', { 'aria-pressed': String(!showLiving), onclick: () => { map?.stop(); showLiving = !showLiving; render(); } },
@@ -911,9 +990,6 @@ function renderHeader() {
           h('label', { class: 'field' }, t('label.theme'),
             select(Object.keys(themes).map((n) => [n, n]), currentTheme(), (v) => { applyTheme(v); renderSide(false); }, t('label.theme'))),
           fileButton(t('menu.open'), '.ged', openFile),
-          h('button', { class: 'btn alt', onclick: exportZip }, t('menu.export')),
-          picker ? h('button', { class: 'btn alt', onclick: chooseFolder }, t('menu.folder')) : h('p', { class: 'muted small' }, t('folder.unsupported')),
-          folder ? h('p', { class: 'muted small' }, t(`folder.${folderState}`, { name: folder.name })) : '',
           h('button', { class: 'btn alt', onclick: async () => download(await buildBackup(settings), `geneoatlas-backup-${new Date().toISOString().slice(0, 10)}.json`) }, t('menu.backup')),
           fileButton(t('menu.restore'), '.json', (f) => restore(f)),
           ...jsonButtons()))),
@@ -950,7 +1026,8 @@ function renderWelcome() {
     h('p', { class: 'muted' }, t('welcome.privacy')),
     h('div', { class: 'drop' }, h('p', {}, t('welcome.drop')), fileButton(t('welcome.choose'), '.ged', openFile)),
     h('button', { class: 'btn', onclick: openDemo }, t('welcome.demo')),
-    h('p', {}, fileButton(t('menu.restore'), '.json', (f) => restore(f))),
+    h('p', {}, fileButton(t('menu.restore'), '.json', (f) => restore(f)), ' ',
+      h('button', { class: 'btn alt', onclick: openFolder }, `📁 ${t('folder.button')}`)),
     message ? h('p', { class: 'notice' }, message) : ''));
 }
 
@@ -975,8 +1052,7 @@ async function start() {
     settings = await loadSettings();
     await reloadPhotos();
     if (settings.gedcom) useTree(settings.gedcom);
-    folder = picker ? await loadFolder() : undefined;
-    if (folder) folderState = (await (folder as Permitted).queryPermission?.({ mode: 'readwrite' })) === 'granted' ? 'ready' : 'locked';
+    await findFolder();
   } catch {
     // Storage may be unavailable (private browsing): the app still works for the session.
   }

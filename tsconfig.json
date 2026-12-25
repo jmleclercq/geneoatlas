@@ -7,8 +7,9 @@
     "types": ["vite/client", "node"],
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "server", "tests", "vite.config.ts"]
 }

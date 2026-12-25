@@ -59,7 +59,7 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 
 ### Corrections et réintégration
 - Lieux et adresses des événements corrigeables ; un lieu probable n'est exporté qu'une fois validé.
-- Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde ; export ZIP partout, dossier automatique avec Chrome et Edge.
+- Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde ; export ZIP partout, dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
 
 ## 5. Hors périmètre
 

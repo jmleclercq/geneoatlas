@@ -32,6 +32,8 @@ npm test
 npm run build   # static site in dist/
 ```
 
+Served this way on your computer, the application can save your work into a folder of your choice (**📁 Folder** button), whatever the browser. With `--host`, other devices can open the application but cannot write into that folder.
+
 ## Contribute
 Translations only need one JSON file, and themes too: see [CONTRIBUTING.md](CONTRIBUTING.md). Specifications: [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md).
 

@@ -32,6 +32,8 @@ npm test
 npm run build   # sitio estático en dist/
 ```
 
+Servida así en su ordenador, la aplicación puede guardar su trabajo en la carpeta que elija (botón **📁 Carpeta**), sea cual sea el navegador. Con `--host`, otros dispositivos pueden abrir la aplicación pero no escribir en esa carpeta.
+
 ## Contribuir
 Una traducción o un tema cabe en un solo archivo JSON: véase [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés). Especificaciones: [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md).
 

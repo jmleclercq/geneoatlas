@@ -27,7 +27,7 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 - **Persistence:** everything is kept in the browser; backup and restore through a file, which is also how to move between devices.
 
 - **Corrections:** places and addresses of events can be corrected; probable places are exported only once confirmed.
-- **Work folder:** enriched GEDCOM (original plus corrections, nothing removed), photos and backup; ZIP export everywhere, automatic folder on Chrome and Edge.
+- **Work folder:** enriched GEDCOM (original plus corrections, nothing removed), photos and backup; ZIP export everywhere, automatic folder when run locally (any browser) or on Chrome and Edge.
 
 ## Out of scope
 Online sharing, editing relationships, names or dates.

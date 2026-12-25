@@ -32,6 +32,8 @@ npm test
 npm run build   # site statique dans dist/
 ```
 
+Servie ainsi sur votre ordinateur, l'application peut enregistrer votre travail dans le dossier de votre choix (bouton **📁 Dossier**), quel que soit le navigateur. Avec `--host`, d'autres appareils peuvent ouvrir l'application mais pas écrire dans ce dossier.
+
 ## Contribuer
 Une traduction ou un thème tient dans un seul fichier JSON : voir [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais). Cahier des charges : [docs/SPECIFICATIONS.fr.md](docs/SPECIFICATIONS.fr.md).
 
