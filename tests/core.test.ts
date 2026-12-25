@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decode, parseDate, parseGedcom } from '../src/gedcom';
 import { cleanPlace, pickResult, queriesFor, type LonLat } from '../src/geo';
-import { ancestors, defaultRoot, isLiving, journey } from '../src/model';
+import { ancestors, defaultRoot, isLiving, journey, readable } from '../src/model';
 import { suggestPlaces } from '../src/notes';
 
 const tree = parseGedcom(readFileSync('public/demo.ged', 'utf8'));
@@ -99,6 +99,46 @@ describe('geo', () => {
     expect(pickResult('Nantes, France', [feature('Nantes')]).status).toBe('ok');
     expect(pickResult('Bouzaréah, Alger', [feature('Alger')]).status).toBe('uncertain');
     expect(pickResult('Nowhere', []).status).toBe('notfound');
+  });
+});
+
+describe('files from other software', () => {
+  const file = (form: string, place: string) => parseGedcom(
+    `0 HEAD\n1 PLAC\n2 FORM ${form}\n0 @I1@ INDI\n1 NAME A /B/\n1 BIRT\n2 PLAC ${place}\n0 TRLR`);
+  const birth = (form: string, place: string) => file(form, place).people.get('@I1@')!.events[0];
+
+  it('reads the hamlet or street where the header says it is', () => {
+    const heredis = 'Town, Area code, County, Region, Country, Subdivision';
+    expect(birth(heredis, 'Lyon,69000,Rhône,Rhône-Alpes,FRANCE,3 rue Neuve')).toMatchObject(
+      { place: 'Lyon,69000,Rhône,Rhône-Alpes,FRANCE,', address: '3 rue Neuve' });
+    expect(birth(heredis, 'Lyon,69000,Rhône,Rhône-Alpes,FRANCE,').address).toBeUndefined();
+    const ancestris = 'Lieudit, Commune, Code_INSEE, Département, Région, Pays';
+    expect(birth(ancestris, 'Château, Pau, 64445, Pyrénées-Atlantiques, Nouvelle-Aquitaine, FRANCE')).toMatchObject(
+      { place: ', Pau, 64445, Pyrénées-Atlantiques, Nouvelle-Aquitaine, FRANCE', address: 'Château' });
+    // A place that does not follow the announced form is left as written.
+    expect(birth(ancestris, 'Pau, France').place).toBe('Pau, France');
+  });
+
+  it('finds a starting person quickly, even in a looping tree', () => {
+    expect(defaultRoot(tree, 3)).toBe(defaultRoot(tree));
+    const loop = parseGedcom('0 @I1@ INDI\n1 FAMC @F1@\n0 @F1@ FAM\n1 HUSB @I1@\n0 TRLR');
+    expect(defaultRoot(loop, 0)).toBeUndefined();
+    expect(defaultRoot(loop)).toBe('@I1@');
+  });
+
+  it('reads accents whatever the header claims', () => {
+    const bytes = (char: string, name: number[]) =>
+      new Uint8Array([...new TextEncoder().encode(`0 HEAD\n1 CHAR ${char}\n1 NAME `), ...name]);
+    expect(decode(bytes('ANSEL', [0xe2, 0x65, 0xf0, 0x63, 0xa6]))).toMatch(/é ?çŒ$/);
+    expect(decode(bytes('ANSI', [...new TextEncoder().encode('é')]))).toMatch(/é$/);
+    expect(decode(bytes('ANSI', [0xe9]))).toMatch(/é$/);
+  });
+});
+
+describe('places on screen', () => {
+  it('drops empty fields and spaces the commas', () => {
+    expect(readable('Lyon,69000,Rhône,FRANCE,')).toBe('Lyon, 69000, Rhône, FRANCE');
+    expect(readable(', Pau, , FRANCE')).toBe('Pau, FRANCE');
   });
 });
 

@@ -4,6 +4,9 @@ import type { LifeEvent, Person, Tree } from './types';
 /** First filled part of a place: some software leaves the leading ones empty (",,Rhône,France"). */
 export const townName = (place: string) => place.split(',').map((x) => x.trim()).find(Boolean) ?? place;
 
+/** A place as shown on screen: some software leaves empty fields and no space after the commas. */
+export const readable = (place: string) => place.split(',').map((x) => x.trim()).filter(Boolean).join(', ') || place;
+
 /** The parts of a place that matter to tell two towns apart: no remark, hamlet, postcode or accent. */
 function placeParts(place: string) {
   return cleanPlace(place).split(',')
@@ -19,25 +22,33 @@ function placeParts(place: string) {
  */
 export function harmonisePlaces(places: string[], rank: (place: string) => number) {
   const alias = new Map<string, string>();
-  const kept: { name: string; parts: string[] }[] = [];
+  // By town name: a large file has tens of thousands of writings, only namesakes need comparing.
+  const kept = new Map<string, { name: string; parts: string[] }[]>();
   const counts = new Map<string, number>();
   for (const p of places) counts.set(p, (counts.get(p) ?? 0) + 1);
   // A bare town name comes last, once all the places it could stand for are known.
-  const bare = (p: string) => Number(placeParts(p).length < 2);
   // Then: no remark or hamlet in front, the accented spelling, no postcode, the most used.
-  const remark = (p: string) => Number(/^\s*[([]/.test(p));
-  const accents = (p: string) => p.normalize('NFD').match(/\p{M}/gu)?.length ?? 0;
-  const ordered = [...counts.keys()].sort((a, b) =>
-    bare(a) - bare(b) || rank(a) - rank(b) || remark(a) - remark(b) || accents(b) - accents(a) ||
-    Number(cleanPlace(a) !== a) - Number(cleanPlace(b) !== b) ||
-    counts.get(b)! - counts.get(a)! || a.localeCompare(b));
+  // Computed once per writing: a large file has tens of thousands of them.
+  const keys = new Map([...counts.keys()].map((p) => [p, {
+    parts: placeParts(p),
+    order: [
+      Number(placeParts(p).length < 2), rank(p), Number(/^\s*[([]/.test(p)),
+      -(p.normalize('NFD').match(/\p{M}/gu)?.length ?? 0), Number(cleanPlace(p) !== p), -counts.get(p)!,
+    ],
+  }]));
+  const ordered = [...counts.keys()].sort((a, b) => {
+    const [x, y] = [keys.get(a)!.order, keys.get(b)!.order];
+    const i = x.findIndex((v, j) => v !== y[j]);
+    return i < 0 ? a.localeCompare(b) : x[i] - y[i];
+  });
   const within = (a: string[], b: string[]) => a.every((x) => b.includes(x));
   for (const name of ordered) {
-    const parts = placeParts(name);
-    const same = kept.filter((k) => k.parts[0] === parts[0] && (within(k.parts, parts) || within(parts, k.parts)));
+    const { parts } = keys.get(name)!;
+    const namesakes = kept.get(parts[0]) ?? [];
+    const same = namesakes.filter((k) => within(k.parts, parts) || within(parts, k.parts));
     // A bare town name that could be two different places is left alone.
     if (parts.length && same.length === 1) alias.set(name, same[0].name);
-    else { kept.push({ name, parts }); alias.set(name, name); }
+    else { kept.set(parts[0], [...namesakes, { name, parts }]); alias.set(name, name); }
   }
   return alias;
 }
@@ -142,11 +153,44 @@ export function ancestors(tree: Tree, rootId: string): Ancestor[] {
   return out;
 }
 
-/** The person with the most known ancestors: a sensible starting point. */
-export function defaultRoot(tree: Tree): string | undefined {
+/** Generations of known ancestors above each person. */
+function depths(tree: Tree) {
+  const depth = new Map<string, number>();
+  const parentsOf = (id: string) => {
+    const fam = tree.families.get(tree.people.get(id)?.famc ?? '');
+    return [fam?.husband, fam?.wife].filter((x): x is string => !!x && tree.people.has(x));
+  };
+  // Without recursion, and safe with a file where someone is their own ancestor.
+  for (const start of tree.people.keys()) {
+    const stack = [start];
+    while (stack.length) {
+      const id = stack.at(-1)!;
+      if (depth.get(id)! >= 0) { stack.pop(); continue; }
+      const waiting = depth.has(id) ? [] : parentsOf(id).filter((x) => !depth.has(x));
+      depth.set(id, -1);
+      if (waiting.length) stack.push(...waiting);
+      else {
+        depth.set(id, Math.max(0, ...parentsOf(id).map((x) => depth.get(x)! + 1)));
+        stack.pop();
+      }
+    }
+  }
+  return depth;
+}
+
+/**
+ * The person with the most known ancestors: a sensible starting point. In a very large file, only
+ * the people with the longest lines are compared.
+ */
+export function defaultRoot(tree: Tree, compared = 500): string | undefined {
+  let candidates = [...tree.people.keys()];
+  if (candidates.length > compared) {
+    const depth = depths(tree);
+    candidates = candidates.sort((a, b) => depth.get(b)! - depth.get(a)!).slice(0, compared);
+  }
   let best: string | undefined;
   let size = 0;
-  for (const id of tree.people.keys()) {
+  for (const id of candidates) {
     const n = ancestors(tree, id).length;
     if (n > size) { best = id; size = n; }
   }

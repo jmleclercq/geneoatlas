@@ -11,7 +11,7 @@ import { viewId, aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, 
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
-import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces } from './model';
+import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces, readable } from './model';
 import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
 import type { Family, LifeEvent, Person, Tree } from './types';
@@ -623,7 +623,8 @@ const pin = (label: string | number, colour?: string) =>
   h('div', { class: 'pin', style: colour ? `background:${colour}` : undefined }, label);
 
 const placePin = (place: string, at: LonLat, el: HTMLElement): Pin => {
-  el.title = place;
+  el.title = readable(place);
+  el.dataset.place = place;
   el.classList.toggle('here', place === openPlace);
   el.addEventListener('click', (e) => { e.stopPropagation(); showPlace(place); });
   return { at, el };
@@ -711,7 +712,7 @@ function lifeView(fit: boolean) {
       t(`event.${s.event.type}`), s.event.detail ? ` · ${s.event.detail}` : '',
       s.event.relative ? ` · ${nameOf(s.event.relative, hide)}` : '',
       s.event.deduced ? h('span', { class: 'tag' }, t('life.deduced')) : '',
-      h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace')),
+      h('br'), h('span', { class: 'muted' }, s.event.place ? readable(s.event.place) : t('life.noplace')),
       s.event.address ? h('span', { class: 'muted block' }, `🏠 ${s.event.address}`) : ''),
     ...editButtons(person!, s.event)));
 
@@ -764,7 +765,7 @@ function lifeView(fit: boolean) {
       ...undated.map((e) => editing && editKey(e) === editing ? editForm(person!, e) : h('div', { class: 'row' },
         h('button', { class: 'grow', onclick: () => e.place && showPlace(e.place) }, t(`event.${e.type}`),
           e.relative ? ` · ${nameOf(e.relative, hide)}` : '',
-          h('span', { class: 'muted block' }, e.place ?? t('life.noplace')),
+          h('span', { class: 'muted block' }, e.place ? readable(e.place) : t('life.noplace')),
           e.address ? h('span', { class: 'muted block' }, `🏠 ${e.address}`) : ''),
         ...editButtons(person!, e))));
   }
@@ -842,7 +843,7 @@ function lineageView(fit: boolean) {
     ...shown.map((a) => h('button', { class: 'row', onclick: () => openPerson(a.person.id) },
       h('span', { class: 'dot', style: `background:${colour(a.branch)}` }),
       h('span', {}, a.person.name, h('br'),
-        h('span', { class: 'muted' }, `${t('lineage.generation', { n: a.generation })} · ${originOf(a.person)?.place ?? t('life.noplace')}`)))),
+        h('span', { class: 'muted' }, `${t('lineage.generation', { n: a.generation })} · ${readable(originOf(a.person)?.place ?? t('life.noplace'))}`)))),
   );
 
   const lines: Line[] = [];
@@ -908,12 +909,12 @@ function placesView(fit: boolean) {
   const set = (place: string, value: Settings['geo'][string]) => { settings.geo[place] = value; save(); renderSide(); };
   const line = ({ place, at, entry, status }: (typeof rows)[number]) => h('div', { class: 'place-row' },
     h('button', { class: 'row', onclick: () => { if (at) map?.flyTo(at); showPlace(place); } },
-      h('span', {}, place, h('br'),
+      h('span', {}, readable(place), h('br'),
         h('span', { class: `muted status-${status}` }, t(`places.${status}`), entry?.label && status === 'uncertain' ? ` → ${entry.label}` : ''))),
     status !== 'ok' && h('div', { class: 'actions' },
       h('button', { class: 'btn alt', onclick: () => { picking = place; renderSide(false); } }, t('places.pick')),
       h('button', { class: 'btn alt', onclick: async () => {
-        const query = prompt(t('places.searchPrompt', { place }), place);
+        const query = prompt(t('places.searchPrompt', { place: readable(place) }), readable(place));
         if (!query) return;
         try { set(place, await geocode(query, lang)); } catch { alert(t('geo.error')); }
       } }, t(status === 'pending' ? 'places.find' : 'places.search')),
@@ -1083,8 +1084,8 @@ function renderPlace() {
   placePanel.hidden = !openPlace || !tree;
   placePanel.replaceChildren();
   // Among identical dots, the place on screen stands out and shows its name.
-  for (const el of document.querySelectorAll<HTMLElement>('.maplibregl-marker[title]')) {
-    el.classList.toggle('here', el.title === openPlace);
+  for (const el of document.querySelectorAll<HTMLElement>('.maplibregl-marker[data-place]')) {
+    el.classList.toggle('here', el.dataset.place === openPlace);
   }
   if (!openPlace || !tree) return;
   const place = openPlace;
@@ -1222,7 +1223,7 @@ function renderPlace() {
   placePanel.append(
     h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => { openPlace = undefined; renderPlace(); } }, '✕'),
     h('h2', {}, townName(place)),
-    h('p', { class: 'muted' }, place),
+    h('p', { class: 'muted' }, readable(place)),
     ...personBlock,
     ...addresses.slice(0, 3).flatMap(addressBlock),
     others,
@@ -1329,7 +1330,7 @@ function renderSide(fit = true) {
       h('button', { class: 'btn', onclick: () => locatePlaces() }, t('geo.start'))));
   }
   if (message) side.append(h('p', { class: 'notice' }, message));
-  if (picking) side.append(h('p', { class: 'notice' }, t('places.clickMap', { place: picking })));
+  if (picking) side.append(h('p', { class: 'notice' }, t('places.clickMap', { place: readable(picking) })));
   ({ life: lifeView, lineage: lineageView, towns: townsView, places: placesView })[view](fit);
   side.scrollTop = scroll;
 }

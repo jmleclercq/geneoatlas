@@ -18,7 +18,7 @@ Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les pho
 
 ### Import
 - Glisser-déposer ou choix du fichier.
-- Localisation des lieux à la demande, rapport des lieux douteux ou introuvables, correction à la main sur la carte. Les coordonnées du fichier sont utilisées quand elles existent. Une commune n'est rapprochée que d'une commune ou d'un hameau, jamais d'une rue ou d'un bâtiment qui porte son nom ; les autres noms d'une commune sont aussi essayés (celui entre parenthèses, les anciennes graphies françaises des villes flamandes). Les différentes écritures d'une même commune sont regroupées sous un seul nom (le fichier n'est pas modifié) et listées dans les notes pour les harmoniser à la source. La liste des lieux est rangée en trois groupes repliables : à situer, à vérifier, situés. Le lieu consulté ressort sur la carte, avec son nom. Le menu s'ouvre au-dessus des panneaux et se ferme d'un clic à côté ou avec la touche Échap.
+- Localisation des lieux à la demande, rapport des lieux douteux ou introuvables, correction à la main sur la carte. Les coordonnées du fichier sont utilisées quand elles existent. Une commune n'est rapprochée que d'une commune ou d'un hameau, jamais d'une rue ou d'un bâtiment qui porte son nom ; les autres noms d'une commune sont aussi essayés (celui entre parenthèses, les anciennes graphies françaises des villes flamandes). L'ordre des champs de lieu déclaré par le fichier (Heredis, Ancestris) est suivi : un lieu-dit ou une rue est lu comme une adresse. Les accents sont lus en UTF-8, UTF-16, ANSEL et encodages Windows. Les différentes écritures d'une même commune sont regroupées sous un seul nom (le fichier n'est pas modifié) et listées dans les notes pour les harmoniser à la source. La liste des lieux est rangée en trois groupes repliables : à situer, à vérifier, situés. Le lieu consulté ressort sur la carte, avec son nom. Le menu s'ouvre au-dessus des panneaux et se ferme d'un clic à côté ou avec la touche Échap.
 - Les domiciles et lieux de naissance écrits dans les notes sont proposés, à valider.
 
 ### Parcours de vie
@@ -62,7 +62,7 @@ L'application accepte les fichiers peu renseignés (des noms et quelques lieux) 
 
 ## 6. Plus tard
 
-Cartes et photos aériennes de l'époque de chaque événement, trajets suivant les routes actuelles, migrations animées, export PDF ou vidéo, fichiers joints du GEDCOM, encodage ANSEL.
+Cartes et photos aériennes de l'époque de chaque événement, trajets suivant les routes actuelles, migrations animées, export PDF ou vidéo, fichiers joints du GEDCOM.
 
 ## 7. À confirmer
 

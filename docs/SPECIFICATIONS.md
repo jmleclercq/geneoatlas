@@ -17,7 +17,7 @@ Installable web application (PWA), no server, no account; the GEDCOM file and ph
 
 ### Import
 - Drag and drop or file choice.
-- Places are located on request, with a report of doubtful or missing ones and manual correction on the map. Coordinates found in the file are used. A town is only ever matched with a town or a hamlet, never with a street or a building bearing its name; the other names of a town are tried too (the one in brackets, the old French spellings of Flemish towns). Several writings of one town are grouped under one name (the file is not changed) and listed in the notes to unify them at the source. The list of places is folded into three groups: to be located, to be checked, located. The place being looked at stands out on the map, with its name. The menu opens above the panels and closes on a click elsewhere or with Escape.
+- Places are located on request, with a report of doubtful or missing ones and manual correction on the map. Coordinates found in the file are used. A town is only ever matched with a town or a hamlet, never with a street or a building bearing its name; the other names of a town are tried too (the one in brackets, the old French spellings of Flemish towns). The order of the place fields declared by the file (Heredis, Ancestris) is followed: a hamlet or street is read as an address. Accents are read in UTF-8, UTF-16, ANSEL and Windows encodings. Several writings of one town are grouped under one name (the file is not changed) and listed in the notes to unify them at the source. The list of places is folded into three groups: to be located, to be checked, located. The place being looked at stands out on the map, with its name. The menu opens above the panels and closes on a click elsewhere or with Escape.
 - Residences and birth places written in the notes are suggested, for the user to confirm.
 
 ### Life journey
@@ -58,4 +58,4 @@ The application accepts sparse files (names and a few places) as well as detaile
 Online sharing, editing relationships or names.
 
 ## Later
-Historical maps and aerial photos of the time of each event, routes following today’s roads, animated migrations, PDF or video export, GEDCOM attached files, ANSEL encoding.
+Historical maps and aerial photos of the time of each event, routes following today’s roads, animated migrations, PDF or video export, GEDCOM attached files.

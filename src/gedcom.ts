@@ -2,14 +2,44 @@ import type { EventType, Family, LifeEvent, Person, Tree } from './types';
 
 interface Node { tag: string; value: string; xref?: string; children: Node[] }
 
-/** Decodes a GEDCOM file, honouring the BOM and the CHAR header. ANSEL accents are not supported yet. */
+/** ANSEL, the old GEDCOM character set: signs from 0xA1, and accents written before their letter. */
+const ANSEL_SIGNS: Record<number, string> = Object.fromEntries([
+  ...[...'ŁØĐÞÆŒʹ·♭®±ƠƯʼ'].map((c, i) => [0xa1 + i, c]),
+  ...[...'ʻłøđþæœʺı£ð'].map((c, i) => [0xb0 + i, c]),
+  [0xbc, 'ơ'], [0xbd, 'ư'], ...[...'°ℓ℗©♯¿¡'].map((c, i) => [0xc0 + i, c]), [0xcf, 'ß'],
+]);
+const ANSEL_ACCENTS: Record<number, string> = Object.fromEntries([
+  ...[...'\u0309\u0300\u0301\u0302\u0303\u0304\u0306\u0307\u0308\u030c\u030a'].map((c, i) => [0xe0 + i, c]),
+  [0xee, '\u030b'], [0xef, '\u0310'], [0xf0, '\u0327'], [0xf1, '\u0328'], [0xf2, '\u0323'], [0xf6, '\u0332'],
+]);
+
+function ansel(bytes: Uint8Array) {
+  const out: string[] = [];
+  let accents = '';
+  for (const byte of bytes) {
+    if (byte >= 0xe0 && ANSEL_ACCENTS[byte]) { accents += ANSEL_ACCENTS[byte]; continue; }
+    out.push(byte < 0x80 ? String.fromCharCode(byte) : ANSEL_SIGNS[byte] ?? '\ufffd', accents);
+    accents = '';
+  }
+  return out.join('').normalize('NFC');
+}
+
+/**
+ * Decodes a GEDCOM file. The CHAR header is often wrong, so bytes that are valid UTF-8 are read as
+ * UTF-8 whatever it says; it only settles the other cases.
+ */
 export function decode(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
-  const head = new TextDecoder('windows-1252').decode(bytes.subarray(0, 2000));
-  const charset = /^\s*1 CHAR (.+?)\s*$/m.exec(head)?.[1].toUpperCase();
-  const legacy = charset === 'ANSI' || charset === 'ANSEL' || charset === 'ASCII';
-  return new TextDecoder(legacy ? 'windows-1252' : 'utf-8').decode(bytes);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    const head = new TextDecoder('windows-1252').decode(bytes.subarray(0, 2000));
+    const charset = /^\s*1 CHAR (.+?)\s*$/m.exec(head)?.[1].toUpperCase();
+    if (charset === 'ANSEL') return ansel(bytes);
+    // A file announced as UTF-8 with a few damaged bytes stays UTF-8.
+    return new TextDecoder(charset === 'UTF-8' ? 'utf-8' : 'windows-1252').decode(bytes);
+  }
 }
 
 function toNodes(text: string): Node[] {
@@ -108,32 +138,55 @@ function addressOf(addr: Node | undefined): { address?: string; town?: string } 
   return { address: address || undefined, town: town || undefined };
 }
 
-function toEvent(n: Node, shared: Map<string | undefined, Node>): LifeEvent {
+/** Where the header says each place keeps its hamlet or street, and in how many fields. */
+interface PlaceForm { fields: number; detail: number }
+
+function placeForm(nodes: Node[]): PlaceForm | undefined {
+  const fields = value(child(nodes.find((n) => n.tag === 'HEAD'), 'PLAC'), 'FORM')?.split(',') ?? [];
+  const detail = fields.findIndex((f) => /subdivision|lieu[ _-]?dit|hamlet|address|adresse/i.test(f));
+  return detail < 0 ? undefined : { fields: fields.length, detail };
+}
+
+/** Takes the hamlet or street out of a place: it is an address, not part of the town's name. */
+function splitPlace(place: string, form: PlaceForm | undefined) {
+  const parts = place.split(',');
+  const last = form && form.detail === form.fields - 1;
+  // Only a detail at the end may itself contain commas.
+  if (!form || (last ? parts.length < form.fields : parts.length !== form.fields)) return { place };
+  const taken = parts.splice(form.detail, last ? parts.length : 1, '').map((x) => x.trim()).filter(Boolean);
+  const town = parts.join(',').trim();
+  return taken.length && /[\p{L}\p{N}]/u.test(town) ? { place: town, detail: taken.join(', ') } : { place };
+}
+
+function toEvent(n: Node, shared: Map<string | undefined, Node>, form?: PlaceForm): LifeEvent {
   const plac = child(n, 'PLAC');
   const map = child(plac, 'MAP');
   const lat = coordinate(value(map, 'LATI'));
   const lon = coordinate(value(map, 'LONG'));
   const { address, town } = addressOf(child(n, 'ADDR'));
   // A place made of separators only is no place.
-  const place = /[\p{L}\p{N}]/u.test(plac?.value ?? '') ? plac!.value.trim() : town;
+  const written = /[\p{L}\p{N}]/u.test(plac?.value ?? '') ? splitPlace(plac!.value.trim(), form) : undefined;
+  const place = written?.place ?? town;
+  const details = [written?.detail, address].filter(Boolean) as string[];
   return {
     type: EVENT_TAGS[n.tag],
     ...parseDate(value(n, 'DATE')),
     place,
     coords: lat !== undefined && lon !== undefined ? [lon, lat] : undefined,
-    address: address || undefined,
+    address: details.filter((x, i) => !details.some((y, j) => j !== i && y.toLowerCase().includes(x.toLowerCase()) && (y.length > x.length || j < i))).join(', ') || undefined,
     notes: notesOf(n, shared).join('\n') || undefined,
     detail: value(n, 'TYPE') ?? (n.tag === 'OCCU' ? n.value.trim() || undefined : undefined),
   };
 }
 
-const eventsOf = (n: Node, shared: Map<string | undefined, Node>) =>
-  n.children.filter((c) => c.tag in EVENT_TAGS).map((c) => toEvent(c, shared));
+const eventsOf = (n: Node, shared: Map<string | undefined, Node>, form?: PlaceForm) =>
+  n.children.filter((c) => c.tag in EVENT_TAGS).map((c) => toEvent(c, shared, form));
 
 export function parseGedcom(text: string): Tree {
   const nodes = toNodes(text.replace(/^\uFEFF/, ''));
   const objects = new Map(nodes.filter((n) => n.tag === 'OBJE').map((n) => [n.xref, n]));
   const shared = new Map(nodes.filter((n) => n.tag === 'NOTE').map((n) => [n.xref, n]));
+  const form = placeForm(nodes);
   const people = new Map<string, Person>();
   const families = new Map<string, Family>();
 
@@ -145,7 +198,7 @@ export function parseGedcom(text: string): Tree {
         id: n.xref,
         name: raw.replace(/\//g, ' ').replace(/\s+/g, ' ').trim() || '?',
         surname: /\/([^/]*)\//.exec(raw)?.[1].trim() || value(nameNode, 'SURN') || '',
-        events: eventsOf(n, shared),
+        events: eventsOf(n, shared, form),
         famc: value(n, 'FAMC'),
         fams: n.children.filter((c) => c.tag === 'FAMS').map((c) => c.value.trim()),
         media: n.children
@@ -160,7 +213,7 @@ export function parseGedcom(text: string): Tree {
         husband: value(n, 'HUSB'),
         wife: value(n, 'WIFE'),
         children: n.children.filter((c) => c.tag === 'CHIL').map((c) => c.value.trim()),
-        events: eventsOf(n, shared),
+        events: eventsOf(n, shared, form),
         notes: notesOf(n, shared),
       });
     }
