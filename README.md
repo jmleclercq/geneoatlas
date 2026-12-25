@@ -24,7 +24,7 @@ There is no server and no account. Your GEDCOM file and photos stay in your brow
 - the addresses of the place on screen, sent to the IGN and Nominatim geocoders, and their positions, sent to IGN (aerial views), Panoramax (street photos) and Wikimedia Commons
 - address searches (only when you ask), and other image sites only when you click their link
 
-Living people are hidden by default. Make backups: a browser can erase its stored data.
+Living people are hidden by default. A browser can erase its stored data: choose a work folder, or save your work to a file (Folder button).
 
 ## Run it locally
 Requires Node.js 22 or later.

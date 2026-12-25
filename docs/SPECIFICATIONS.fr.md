@@ -48,7 +48,7 @@ Masquées par défaut. Est présumée vivante une personne sans décès ni inhum
 Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichier JSON.
 
 ### Sauvegarde et réutilisation
-- Tout est conservé dans le navigateur ; un fichier de sauvegarde permet de le restaurer, y compris sur un autre appareil.
+- Tout est conservé dans le navigateur. L'enregistrement et la reprise sont dans la fenêtre Dossier : sans dossier de travail, le travail s'enregistre dans un fichier et se reprend, y compris sur un autre appareil ; avec un dossier, l'enregistrement est automatique et seule la reprise est proposée.
 - Dossier de travail : la liste des modifications à reporter à la main dans le logiciel de généalogie (Markdown, une case par modification), et les photos ; les fichiers propres à l'application (sauvegardes) sont rangés à part dans `geneoatlas-data/`, avec un court mode d'emploi. La liste de notes et ce mode d'emploi sont écrits dans la langue de l'interface, et réécrits quand elle change. L'application n'écrit jamais de GEDCOM. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
 - Rien de deviné par l'application n'est écrit dans les fichiers exportés.
 

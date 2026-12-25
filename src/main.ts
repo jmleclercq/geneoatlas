@@ -429,8 +429,16 @@ function renderFolder() {
   }
   parts.push(
     h('p', { class: 'muted small' }, t('folder.content')),
+    // A file to carry away is only needed when nothing is saved automatically.
+    tree && (folderState !== 'ready' || settings.demo)
+      ? h('button', { class: 'btn alt wide', onclick: saveToFile }, t('folder.save')) : '',
+    fileButton(t('folder.resume'), '.json', (f) => { folderDialog.close(); restore(f); }, 'btn alt wide'),
     tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '');
   folderDialog.replaceChildren(...parts);
+}
+
+async function saveToFile() {
+  download(await buildBackup(settings), `geneoatlas-backup-${new Date().toISOString().slice(0, 10)}.json`);
 }
 
 function openFolder() {
@@ -1230,7 +1238,7 @@ function renderPlace() {
     h('h3', {}, t('place.photos')),
     h('div', { class: 'photos' }, figures),
     fileButton(`📁 ${t('place.add')}`, 'image/*', add, 'btn'),
-    h('p', { class: 'muted small' }, t('place.stored')),
+    h('p', { class: 'muted small' }, t(folderState === 'ready' && !settings.demo ? 'place.storedFolder' : 'place.stored')),
   );
   placePanel.append(
     h('h3', {}, around ? t('place.townViews') : t('place.more')),
@@ -1301,8 +1309,6 @@ function renderHeader() {
           h('label', { class: 'field' }, t('label.theme'),
             select(Object.keys(themes).map((n) => [n, n]), currentTheme(), (v) => { applyTheme(v); renderSide(false); }, t('label.theme'))),
           fileButton(t('menu.open'), '.ged', openFile),
-          h('button', { class: 'btn alt', onclick: async () => download(await buildBackup(settings), `geneoatlas-backup-${new Date().toISOString().slice(0, 10)}.json`) }, t('menu.backup')),
-          fileButton(t('menu.restore'), '.json', (f) => restore(f)),
           ...jsonButtons()))),
   );
 }
@@ -1345,7 +1351,7 @@ function renderWelcome() {
     h('p', { class: 'muted' }, t('welcome.privacy')),
     h('div', { class: 'drop' }, h('p', {}, t('welcome.drop')), fileButton(t('welcome.choose'), '.ged', openFile)),
     h('button', { class: 'btn', onclick: openDemo }, t('welcome.demo')),
-    h('p', {}, fileButton(t('menu.restore'), '.json', (f) => restore(f)), ' ',
+    h('p', {}, fileButton(t('folder.resume'), '.json', (f) => restore(f)), ' ',
       h('button', { class: 'btn alt', onclick: openFolder }, `📁 ${t('folder.button')}`)),
     message ? h('p', { class: 'notice' }, message) : ''));
 }

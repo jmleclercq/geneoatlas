@@ -24,7 +24,7 @@ No hay servidor ni cuenta. El GEDCOM y las fotos permanecen en su navegador. Est
 - las direcciones del lugar mostrado, enviadas a los geocodificadores de IGN y Nominatim, y sus posiciones, enviadas a IGN (vistas aéreas), Panoramax (fotos de calle) y Wikimedia Commons
 - las búsquedas de direcciones (solo si usted lo pide); los demás sitios de imágenes solo se abren al pulsar su enlace
 
-Las personas vivas se ocultan por defecto. Haga copias de seguridad: un navegador puede borrar sus datos.
+Las personas vivas se ocultan por defecto. Un navegador puede borrar sus datos: elija una carpeta de trabajo o guarde su trabajo en un archivo (botón Carpeta).
 
 ## Ejecutar en local
 Node.js 22 o posterior.

@@ -47,7 +47,7 @@ Hidden by default. Presumed living: no death or burial record, and born less tha
 Light, dark and parchment themes; custom themes from a JSON file.
 
 ### Saving and reuse
-- Everything is kept in the browser; a backup file restores it, also on another device.
+- Everything is kept in the browser. Saving and resuming are in the Folder window: without a work folder, the work can be saved to one file and resumed, also on another device; with a folder, saving is automatic and only resuming is offered.
 - Work folder: the list of changes to enter by hand in the genealogy software (Markdown, one box per change), and photos; the application’s own files (backups) are kept apart in `geneoatlas-data/`, with a short explanation file. The notes and that file are written in the language of the interface, and rewritten when it changes. The application never writes a GEDCOM file. ZIP export everywhere; automatic folder when run locally (any browser) or on Chrome and Edge.
 - Nothing guessed by the application is written in the exported files.
 
