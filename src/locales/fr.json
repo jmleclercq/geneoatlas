@@ -168,6 +168,7 @@
   "report.source": "Fichier : **{name}**, importé le {date}.",
   "report.tally": "Comparé au fichier précédent : {done} reporté(s), {pending} restant(s), {review} à vérifier.",
   "demo.generated": "Portrait généré par IA : cette personne n’existe pas.",
+  "photo.carried": "Jointe dans mon logiciel de généalogie",
   "report.title": "Modifications à reporter dans votre logiciel de généalogie",
   "report.intro": "Faites avec GeneoAtlas. Saisissez-les à la main et cochez chaque ligne ; votre fichier n'a pas été modifié.",
   "report.none": "Rien à reporter pour le moment.",

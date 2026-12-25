@@ -1146,6 +1146,12 @@ function pictureLinks(person: Person) {
 
 /* ---------- place panel ---------- */
 
+/** Ticked once the picture is in the genealogy software: the notes stop asking for it. */
+function carriedBox(p: Photo & { url: string }) {
+  const box = h('input', { type: 'checkbox', checked: !!p.reported, onchange: async () => { p.reported = box.checked; await updatePhoto(p); } });
+  return h('label', { class: 'carried muted small' }, box, t('photo.carried'));
+}
+
 async function updatePhoto({ url: _, ...photo }: Photo & { url: string }) {
   await putPhoto(photo);
   syncSoon();
@@ -1353,7 +1359,7 @@ function renderPlace() {
         syncSoon();
         renderPlace();
       } }, '✕'),
-      caption, who);
+      caption, who, carriedBox(p));
   });
 
   const commons = h('div', { class: 'photos' });

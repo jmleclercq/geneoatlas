@@ -168,6 +168,7 @@
   "report.source": "Archivo: **{name}**, importado el {date}.",
   "report.tally": "Comparado con el archivo anterior: {done} trasladado(s), {pending} pendiente(s), {review} por comprobar.",
   "demo.generated": "Retrato generado por IA: esta persona no existe.",
+  "photo.carried": "Adjuntada en mi programa de genealogía",
   "report.title": "Cambios que anotar en su programa de genealogía",
   "report.intro": "Hechos con GeneoAtlas. Introdúzcalos a mano y marque cada línea; su archivo no se ha modificado.",
   "report.none": "Nada que anotar por ahora.",
