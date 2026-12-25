@@ -1306,6 +1306,14 @@ function renderHeader() {
   );
 }
 
+/** An open menu closes like any menu: a click elsewhere, or the Escape key. */
+function closeMenu(target?: EventTarget | null) {
+  const menu = header.querySelector<HTMLDetailsElement>('details[open]');
+  if (menu && !(target instanceof Node && menu.contains(target))) menu.open = false;
+}
+addEventListener('pointerdown', (e) => closeMenu(e.target), true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+
 function renderSide(fit = true) {
   side.hidden = !tree;
   // Keep the scroll position only while showing the same thing.
