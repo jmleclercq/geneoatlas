@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.claude/
+*.ged
+*.gedz
+!public/demo.ged
+geneoatlas-backup*.json

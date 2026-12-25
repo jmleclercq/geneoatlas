@@ -1,0 +1,122 @@
+import type { EventType, Family, LifeEvent, Person, Tree } from './types';
+
+interface Node { tag: string; value: string; xref?: string; children: Node[] }
+
+/** Decodes a GEDCOM file, honouring the BOM and the CHAR header. ANSEL accents are not supported yet. */
+export function decode(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  const head = new TextDecoder('windows-1252').decode(bytes.subarray(0, 2000));
+  const charset = /^\s*1 CHAR (.+?)\s*$/m.exec(head)?.[1].toUpperCase();
+  const legacy = charset === 'ANSI' || charset === 'ANSEL' || charset === 'ASCII';
+  return new TextDecoder(legacy ? 'windows-1252' : 'utf-8').decode(bytes);
+}
+
+function toNodes(text: string): Node[] {
+  const root: Node = { tag: 'ROOT', value: '', children: [] };
+  const stack: Node[] = [root];
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    const m = /^\s*(\d+) (?:(@[^@]+@) )?(\S+)(?: (.*))?$/.exec(line);
+    if (!m) continue;
+    const level = Number(m[1]);
+    const node: Node = { xref: m[2], tag: m[3].toUpperCase(), value: m[4] ?? '', children: [] };
+    const depth = Math.min(level, stack.length - 1);
+    const parent = stack[depth];
+    if (node.tag === 'CONC') parent.value += node.value;
+    else if (node.tag === 'CONT') parent.value += '\n' + node.value;
+    else {
+      parent.children.push(node);
+      stack.length = depth + 1;
+      stack.push(node);
+    }
+  }
+  return root.children;
+}
+
+const child = (n: Node | undefined, tag: string) => n?.children.find((c) => c.tag === tag);
+const value = (n: Node | undefined, tag: string) => child(n, tag)?.value.trim() || undefined;
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+export function parseDate(raw = ''): { year?: number; sort: number } {
+  const text = raw.toUpperCase();
+  if (text.includes('@#DFRENCH R@')) {
+    // French Republican calendar: year 1 started in September 1792.
+    const an = /(\d+)\s*(?:$|AND|TO)/.exec(text)?.[1];
+    if (!an) return { sort: 0 };
+    const year = 1792 + Number(an);
+    return { year, sort: year * 10000 };
+  }
+  const m = /(?:(\d{1,2}) )?(?:\b([A-Z]{3}) )?\b(\d{3,4})\b/.exec(text);
+  if (!m) return { sort: 0 };
+  const month = m[2] ? MONTHS.indexOf(m[2]) + 1 : 0;
+  const day = month && m[1] ? Number(m[1]) : 0;
+  const year = Number(m[3]);
+  return { year, sort: year * 10000 + month * 100 + day };
+}
+
+function coordinate(raw: string | undefined): number | undefined {
+  const m = /^([NSEW])?\s*(-?\d+(?:\.\d+)?)$/i.exec(raw ?? '');
+  if (!m) return undefined;
+  return /[SW]/i.test(m[1] ?? '') ? -Number(m[2]) : Number(m[2]);
+}
+
+const EVENT_TAGS: Record<string, EventType> = {
+  BIRT: 'birth', BAPM: 'baptism', CHR: 'baptism', RESI: 'residence', OCCU: 'occupation',
+  MARR: 'marriage', DEAT: 'death', BURI: 'burial', CREM: 'burial',
+  CENS: 'residence', EMIG: 'other', IMMI: 'other', NATU: 'other', EVEN: 'other',
+};
+
+function toEvent(n: Node): LifeEvent {
+  const plac = child(n, 'PLAC');
+  const map = child(plac, 'MAP');
+  const lat = coordinate(value(map, 'LATI'));
+  const lon = coordinate(value(map, 'LONG'));
+  const addr = child(n, 'ADDR');
+  const address = addr && [addr.value.trim(), value(addr, 'ADR1'), value(addr, 'CITY')].filter(Boolean).join(', ');
+  return {
+    type: EVENT_TAGS[n.tag],
+    ...parseDate(value(n, 'DATE')),
+    place: plac?.value.trim() || undefined,
+    coords: lat !== undefined && lon !== undefined ? [lon, lat] : undefined,
+    address: address || undefined,
+    detail: value(n, 'TYPE') ?? (n.tag === 'OCCU' ? n.value.trim() || undefined : undefined),
+  };
+}
+
+const eventsOf = (n: Node) => n.children.filter((c) => c.tag in EVENT_TAGS).map(toEvent);
+
+export function parseGedcom(text: string): Tree {
+  const nodes = toNodes(text.replace(/^\uFEFF/, ''));
+  const objects = new Map(nodes.filter((n) => n.tag === 'OBJE').map((n) => [n.xref, n]));
+  const people = new Map<string, Person>();
+  const families = new Map<string, Family>();
+
+  for (const n of nodes) {
+    if (n.tag === 'INDI' && n.xref) {
+      const nameNode = child(n, 'NAME');
+      const raw = nameNode?.value ?? '';
+      people.set(n.xref, {
+        id: n.xref,
+        name: raw.replace(/\//g, ' ').replace(/\s+/g, ' ').trim() || '?',
+        surname: /\/([^/]*)\//.exec(raw)?.[1].trim() || value(nameNode, 'SURN') || '',
+        events: eventsOf(n),
+        famc: value(n, 'FAMC'),
+        fams: n.children.filter((c) => c.tag === 'FAMS').map((c) => c.value.trim()),
+        media: n.children
+          .filter((c) => c.tag === 'OBJE')
+          .map((c) => value(objects.get(c.value) ?? c, 'FILE'))
+          .filter((f): f is string => !!f),
+      });
+    } else if (n.tag === 'FAM' && n.xref) {
+      families.set(n.xref, {
+        id: n.xref,
+        husband: value(n, 'HUSB'),
+        wife: value(n, 'WIFE'),
+        children: n.children.filter((c) => c.tag === 'CHIL').map((c) => c.value.trim()),
+        events: eventsOf(n),
+      });
+    }
+  }
+  return { people, families };
+}

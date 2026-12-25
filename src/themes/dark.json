@@ -1,0 +1,1 @@
+{ "name": "Dark", "bg": "#0f131b", "card": "#181e29", "ink": "#f2f4f8", "muted": "#aab3c5", "line": "#38425a", "accent": "#7c74ff", "mapFilter": "invert(0.9) hue-rotate(180deg)" }

@@ -1,0 +1,36 @@
+# GeneoAtlas
+
+[English](README.md) · **Français** · [Español](README.es.md)
+
+Explorez votre généalogie sur une carte.
+
+## Fonctions
+- Import d'un fichier GEDCOM et localisation des lieux
+- Parcours de vie animé : à pied, à cheval, en train, en voiture, en bateau ou en avion
+- Ancêtres colorés par branche
+- Villes où la famille était la plus nombreuse
+- Photos des maisons et des magasins, prises ou ajoutées sur place
+- Anglais, français, espagnol · thèmes clair, sombre et parchemin
+
+## Confidentialité
+Pas de serveur ni de compte. Le GEDCOM et les photos restent dans votre navigateur. Ces requêtes sortent de l'appareil :
+- les noms de lieux, envoyés à [Photon](https://photon.komoot.io) pour les situer (à votre demande seulement)
+- le fond de carte d'[OpenFreeMap](https://openfreemap.org) et de l'IGN
+- les recherches d'images sur Wikimedia Commons et les images liées dans le GEDCOM (à votre demande seulement)
+
+Les personnes vivantes sont masquées par défaut. Faites des sauvegardes : un navigateur peut effacer ses données.
+
+## Lancer en local
+Node.js 22 ou plus récent.
+
+```bash
+npm install
+npm run dev     # serveur de développement
+npm test
+npm run build   # site statique dans dist/
+```
+
+## Contribuer
+Une traduction ou un thème tient dans un seul fichier JSON : voir [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais). Cahier des charges : [docs/SPECIFICATIONS.fr.md](docs/SPECIFICATIONS.fr.md).
+
+Ne joignez jamais un vrai fichier GEDCOM à un ticket : il contient des données personnelles.
