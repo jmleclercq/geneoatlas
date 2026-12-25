@@ -210,7 +210,7 @@ function homeForm(initial: Partial<HomeValues>, isHome: boolean, onSave: (v: Hom
     }
   };
 
-  return h('div', { class: 'suggestion' },
+  return h('div', { class: 'suggestion home-form' },
     h('datalist', { id: 'known-places' }, [...placeCoords().keys()].sort().map((x) => h('option', { value: x }))),
     h('label', { class: 'field' }, t('notes.town'), town),
     h('label', { class: 'field' }, t('notes.address'), address),
@@ -677,6 +677,7 @@ const pin = (label: string | number, colour?: string) =>
 
 const placePin = (place: string, at: LonLat, el: HTMLElement): Pin => {
   el.title = readable(place);
+  el.dataset.name = readable(place);
   el.dataset.place = place;
   // On a journey several homes share a town: the timeline already tells which one is chosen.
   el.classList.toggle('here', view !== 'life' && place === openPlace);
@@ -845,7 +846,9 @@ function drawJourney(stops: Stop[]) {
   for (const s of stops) {
     if (!s.at || !s.event.place || !onRoute(s.event) || seen.has(String(s.at))) continue;
     seen.add(String(s.at));
-    pins.push(placePin(s.event.place, s.at, pin(pins.length + 1)));
+    const number = pin(pins.length + 1);
+    number.dataset.number = String(pins.length + 1);
+    pins.push(placePin(s.event.place, s.at, number));
   }
   map?.setPins(pins);
 }
@@ -868,8 +871,23 @@ function play(stops: Stop[]) {
   next(first);
 }
 
+/**
+ * The lineage follows the person looked at on their journey. It is kept when that person already
+ * belongs to it, unless its starting person is masked.
+ */
+function lineageRoot(hide: Set<string>) {
+  const line = ancestors(tree!, settings.root!);
+  const masked = hide.has(settings.root!);
+  const seen = tree!.people.get(personId);
+  if (seen && !hide.has(seen.id) && ancestors(tree!, seen.id).length > 1 && (masked || !line.some((a) => a.person.id === seen.id))) {
+    return seen.id;
+  }
+  return masked ? line.find((a) => !hide.has(a.person.id))?.person.id ?? settings.root! : settings.root!;
+}
+
 function lineageView(fit: boolean) {
   const hide = hidden();
+  if (hide.has(settings.root!)) settings.root = lineageRoot(hide);
   const all = ancestors(tree!, settings.root!).filter((a) => a.generation > 0);
   const deepest = Math.max(1, ...all.map((a) => a.generation));
   const limit = Math.min(maxGeneration, deepest);
@@ -1141,6 +1159,7 @@ function renderPlace() {
   for (const el of document.querySelectorAll<HTMLElement>('.maplibregl-marker[data-place]')) {
     el.classList.toggle('here', view !== 'life' && el.dataset.place === openPlace);
   }
+  map?.declutter();
   if (!openPlace || !tree) return;
   const place = openPlace;
   const hide = hidden();
@@ -1322,6 +1341,10 @@ function renderPlace() {
 
 function setView(v: View) {
   map?.stop();
+  if (v === 'lineage' && tree && settings.root) {
+    const root = lineageRoot(hidden());
+    if (root !== settings.root) { settings.root = root; branch = undefined; maxGeneration = Infinity; save(); }
+  }
   back = undefined;
   view = v;
   panelFor = '';
@@ -1400,6 +1423,7 @@ function renderSide(fit = true) {
   if (picking) side.append(h('p', { class: 'notice' }, t('places.clickMap', { place: readable(picking) })));
   ({ life: lifeView, lineage: lineageView, towns: townsView, places: placesView })[view](fit);
   side.scrollTop = scroll;
+  side.querySelector('.home-form')?.scrollIntoView({ block: 'nearest' });
 }
 
 function renderWelcome() {

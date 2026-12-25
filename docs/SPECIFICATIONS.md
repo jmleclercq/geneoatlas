@@ -60,6 +60,11 @@ The application accepts sparse files (names and a few places) as well as detaile
 - Some old files write “Of, Town” (“native of”): “Of” is then taken for the name of the town.
 - A text typed in a place field that is not a place (a date, a remark) is treated as one. It is to be corrected in the genealogy software.
 
+### Reading the map
+- The view is framed in the part of the screen left free by the panels.
+- Points that would hide one another are grouped: the numbers of a journey are written together, other points say how many more they stand for; a click zooms in to tell them apart.
+- The lineage starts from the person looked at on their journey, never from a masked living person.
+
 ## Out of scope
 Online sharing, editing relationships or names.
 

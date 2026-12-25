@@ -61,6 +61,11 @@ L'application accepte les fichiers peu renseignés (des noms et quelques lieux) 
 - Certains vieux fichiers écrivent « Of, Commune » (« originaire de ») : « Of » est alors pris pour le nom de la commune.
 - Un texte saisi dans un champ de lieu sans en être un (une date, une remarque) est traité comme un lieu. Il se corrige dans le logiciel de généalogie.
 
+### Lecture de la carte
+- La vue est cadrée dans la partie de l'écran laissée libre par les panneaux.
+- Les points qui se cacheraient sont regroupés : les numéros d'un parcours s'écrivent ensemble, les autres points disent combien ils en représentent en plus ; un clic zoome pour les distinguer.
+- La lignée part de la personne consultée dans son parcours, jamais d'une personne vivante masquée.
+
 ## 5. Hors périmètre
 
 - Partage en ligne (la copie d'écran suffit).
