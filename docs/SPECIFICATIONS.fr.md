@@ -27,8 +27,8 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 ### Parcours de vie
 - Recherche d'une personne, trajet animé et frise chronologique.
 - Trajets en arc avec un moyen de transport choisi selon l'époque, la distance et la mer, modifiable par l'utilisateur. C'est une illustration, pas un fait généalogique.
-- Étapes déduites des naissances, mariages, naissances des enfants, résidences et décès.
-- Une étape déduite est signalée comme telle.
+- Le trajet suit la naissance, les domiciles datés, le mariage et le décès ; les naissances des enfants sont listées sans déplacer la personne ; les professions n'ont pas de lieu.
+- Domiciles ajoutables partout dans le monde, avec recherche d'adresse ou clic sur la carte.
 
 ### Lignée
 - Tous les ancêtres d'une personne, colorés par branche de grand-parent.
@@ -58,7 +58,7 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 - C'est aussi le moyen de passer du téléphone à l'ordinateur : pas de synchronisation automatique.
 
 ### Corrections et réintégration
-- Lieux et adresses des événements corrigeables ; un lieu probable n'est exporté qu'une fois validé.
+- Lieux et adresses des événements corrigeables ; rien de deviné dans le fichier exporté.
 - Dossier de travail : GEDCOM enrichi (fichier d'origine plus corrections, rien n'est retiré), photos et sauvegarde ; export ZIP partout, dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
 
 ## 5. Hors périmètre

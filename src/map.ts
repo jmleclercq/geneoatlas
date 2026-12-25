@@ -83,8 +83,9 @@ export class MapView {
     });
   }
 
-  flyTo(at: LonLat) {
-    this.map.flyTo({ center: at, zoom: Math.max(this.map.getZoom(), 7) });
+  /** `street` zooms close enough to see the house of a known address. */
+  flyTo(at: LonLat, street = false) {
+    this.map.flyTo({ center: at, zoom: street ? 16 : Math.max(this.map.getZoom(), 7) });
   }
 
   stop() {

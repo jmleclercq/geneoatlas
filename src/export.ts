@@ -69,7 +69,9 @@ export function enrichGedcom(original: string, e: Enrichment): string {
     let birthSeen = false;
     const events = blocks(body, 1).map((block) => {
       if (!isEventTag(tagOf(block[0]))) return block;
-      const edit = e.edits(id, index++);
+      // An occupation has no place of its own: homes are recorded as residences.
+      const stored = e.edits(id, index++);
+      const edit = tagOf(block[0]) === 'OCCU' ? undefined : stored;
       let event = block;
       if (tagOf(block[0]) === 'BIRT' && !birthSeen) {
         birthSeen = true;
@@ -82,7 +84,7 @@ export function enrichGedcom(original: string, e: Enrichment): string {
         event = setLine([block[0], ...event], 'PLAC', edit.place);
       }
       if (edit?.address) event = setLine(event, 'ADDR', edit.address);
-      return addMap(event, e.coords);
+      return addMap(event, edit?.coords ? () => edit.coords : e.coords);
     });
     const extra = added.filter((a) => !(a.type === 'birth' && birthSeen)).flatMap((a) =>
       addMap([
@@ -91,7 +93,7 @@ export function enrichGedcom(original: string, e: Enrichment): string {
         `2 PLAC ${a.place}`,
         ...(a.address ? [`2 ADDR ${a.address}`] : []),
         ...textLines(2, 'NOTE', a.note),
-      ], e.coords));
+      ], a.coords ? () => a.coords : e.coords));
     const media = e.media(id).flatMap((m) => [
       '1 OBJE', `2 FILE ${m.file}`, `3 FORM ${m.file.split('.').pop()}`, ...(m.title ? [`2 TITL ${m.title}`] : []),
     ]);

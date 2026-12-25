@@ -136,6 +136,32 @@ export async function geocode(place: string, lang = 'en'): Promise<GeoEntry> {
   throw failure;
 }
 
+export interface AddressHit { label: string; town: string; country: string; coords: LonLat }
+
+/** Searches an address anywhere in the world (IGN for France, Nominatim everywhere). On demand only. */
+export async function searchAddress(query: string, lang = 'en'): Promise<AddressHit[]> {
+  const french = async (): Promise<AddressHit[]> => {
+    const data = await getJson(`https://data.geopf.fr/geocodage/search?limit=4&q=${encodeURIComponent(query)}`);
+    return data.features
+      .filter((f: { properties: { score: number } }) => f.properties.score > 0.55)
+      .map((f: { geometry: { coordinates: LonLat }; properties: { label: string; city: string } }) =>
+        ({ label: f.properties.label, town: f.properties.city, country: 'France', coords: f.geometry.coordinates }));
+  };
+  const world = async (): Promise<AddressHit[]> => {
+    const list = await getJson('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5' +
+      `&accept-language=${encodeURIComponent(lang)}&q=${encodeURIComponent(query)}`);
+    return list.map((r: { lon: string; lat: string; display_name: string; name?: string; address?: Record<string, string> }) => ({
+      label: r.display_name,
+      town: r.address?.city ?? r.address?.town ?? r.address?.village ?? r.address?.municipality ?? r.name ?? '',
+      country: r.address?.country ?? '',
+      coords: [Number(r.lon), Number(r.lat)] as LonLat,
+    }));
+  };
+  const results = await Promise.allSettled([french(), world()]);
+  if (results.every((r) => r.status === 'rejected')) throw new Error('No geocoding service available');
+  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).slice(0, 7);
+}
+
 export function distanceKm(a: LonLat, b: LonLat): number {
   const rad = Math.PI / 180;
   const x = Math.sin(((b[1] - a[1]) * rad) / 2) ** 2 +

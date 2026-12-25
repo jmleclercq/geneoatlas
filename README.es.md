@@ -18,7 +18,8 @@ Explore su árbol genealógico en un mapa.
 No hay servidor ni cuenta. El GEDCOM y las fotos permanecen en su navegador. Estas peticiones sí salen del dispositivo:
 - los nombres de lugares, enviados para localizarlos (solo si usted lo pide): los franceses al [geocodificador del IGN](https://geoservices.ign.fr), los demás a [Nominatim](https://nominatim.openstreetmap.org), y a [Photon](https://photon.komoot.io) como último recurso
 - el mapa base de [OpenFreeMap](https://openfreemap.org) y del IGN
-- las búsquedas en Wikimedia Commons (los demás sitios solo se abren al pulsar su enlace) y las imágenes enlazadas en el GEDCOM (solo si usted lo pide)
+- la posición del lugar mostrado, enviada a Wikimedia Commons para mostrar vistas cercanas, y las imágenes enlazadas en el GEDCOM
+- las búsquedas de direcciones (solo si usted lo pide); los demás sitios de imágenes solo se abren al pulsar su enlace
 
 Las personas vivas se ocultan por defecto. Haga copias de seguridad: un navegador puede borrar sus datos.
 

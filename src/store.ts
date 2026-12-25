@@ -13,10 +13,18 @@ export interface Photo {
 }
 
 /** A place the user accepted from a note. */
-export interface Added { type: 'residence' | 'birth'; place: string; address?: string; year?: number; note: string }
+export interface Added {
+  type: 'residence' | 'birth';
+  place: string;
+  address?: string;
+  year?: number;
+  /** Exact position of the address, [lon, lat]. */
+  coords?: [number, number];
+  note: string;
+}
 
 /** A correction of an event of the file. */
-export interface Edit { place?: string; address?: string }
+export interface Edit { place?: string; address?: string; coords?: [number, number] }
 
 export interface Settings {
   gedcom?: string;

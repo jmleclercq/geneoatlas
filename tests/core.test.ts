@@ -127,14 +127,6 @@ describe('notes', () => {
   });
 });
 
-describe('deduced places', () => {
-  it('places an undated occupation where the person married', () => {
-    const t = parseGedcom('0 @I1@ INDI\n1 NAME A /B/\n1 OCCU Baker\n1 BIRT\n2 PLAC Nantes\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @I1@\n1 MARR\n2 PLAC Lyon\n');
-    const job = journey(t, t.people.get('@I1@')!, new Set()).find((e) => e.type === 'occupation');
-    expect(job).toMatchObject({ place: 'Lyon', placeDeduced: true });
-  });
-});
-
 describe('enriched export', () => {
   const original = '0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME A /B/\n1 OCCU Baker\n1 BIRT\n2 DATE 1900\n2 PLAC Nantes\n1 _CUSTOM kept\n0 TRLR\n';
   const nothing = { edits: () => undefined, added: () => [], media: () => [], coords: () => undefined };
@@ -145,13 +137,15 @@ describe('enriched export', () => {
 
   it('adds corrections, residences, coordinates and photos that can be read back', () => {
     const out = enrichGedcom(original, {
-      edits: (_, i) => (i === 0 ? { place: 'Lyon', address: '4 rue Neuve' } : undefined),
+      edits: () => ({ place: 'Lyon', address: '4 rue Neuve' }),
       added: (id) => (id === '@I1@' ? [{ type: 'residence', place: 'Paris', year: 1930, note: 'x'.repeat(450) }] : []),
       media: () => [{ file: 'media/house-1.jpg', title: 'House' }],
       coords: (place) => (place === 'Lyon' ? [4.8, 45.7] : undefined),
     });
     const person = parseGedcom(out).people.get('@I1@')!;
-    expect(person.events[0]).toMatchObject({ type: 'occupation', detail: 'Baker', place: 'Lyon', address: '4 rue Neuve', coords: [4.8, 45.7] });
+    // An occupation never receives a place.
+    expect(person.events[0]).toMatchObject({ type: 'occupation', detail: 'Baker', place: undefined });
+    expect(person.events[1]).toMatchObject({ type: 'birth', place: 'Lyon', address: '4 rue Neuve', coords: [4.8, 45.7] });
     expect(person.events[2]).toMatchObject({ type: 'residence', place: 'Paris', year: 1930, notes: 'x'.repeat(450) });
     expect(person.media).toEqual(['media/house-1.jpg']);
     expect(out).toContain('1 _CUSTOM kept');

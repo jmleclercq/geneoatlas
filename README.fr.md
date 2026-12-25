@@ -18,7 +18,8 @@ Explorez votre généalogie sur une carte.
 Pas de serveur ni de compte. Le GEDCOM et les photos restent dans votre navigateur. Ces requêtes sortent de l'appareil :
 - les noms de lieux, envoyés pour les situer (à votre demande seulement) : les lieux français au [géocodeur de l'IGN](https://geoservices.ign.fr), les autres à [Nominatim](https://nominatim.openstreetmap.org), et à [Photon](https://photon.komoot.io) en dernier recours
 - le fond de carte d'[OpenFreeMap](https://openfreemap.org) et de l'IGN
-- les recherches d'images sur Wikimedia Commons (les autres sites ne s'ouvrent qu'au clic sur leur lien) et les images liées dans le GEDCOM (à votre demande seulement)
+- la position du lieu affiché, envoyée à Wikimedia Commons pour montrer des vues autour, et les images liées dans le GEDCOM
+- les recherches d'adresses (à votre demande seulement) ; les autres sites d'images ne s'ouvrent qu'au clic sur leur lien
 
 Les personnes vivantes sont masquées par défaut. Faites des sauvegardes : un navigateur peut effacer ses données.
 

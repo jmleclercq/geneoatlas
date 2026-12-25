@@ -18,7 +18,7 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 
 ## Features
 - **Import:** drag and drop or file choice; geocoding with a report of doubtful or missing places; manual correction; coordinates from the file are used when present.
-- **Life journey:** animated trip and timeline; steps deduced from family records are flagged; the means of transport is guessed from period, distance and sea crossing, and can be changed. It is an illustration, not a genealogical fact.
+- **Life journey:** animated trip and timeline; only birth, dated homes, marriage and death draw the route (children’s births are listed; occupations have no place); homes can be added anywhere in the world with an address search or a click on the map; the means of transport is guessed from period, distance and sea crossing, and can be changed. It is an illustration, not a genealogical fact.
 - **Lineage:** all ancestors of a person, coloured by grandparent branch; branch and generation filters.
 - **Towns:** proportional bubbles and ranking, period filter, each person counted once per town.
 - **Places and photos:** people and events per place, exact address, user photos (including phone camera), GEDCOM picture links, worldwide picture search (Wikimedia Commons nearby and by name, Google Images, Delcampe, Flickr, Europeana), IGN 1950s aerial photos (France), street view link.
@@ -26,7 +26,7 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 - **Appearance:** light, dark and parchment themes; custom themes from a JSON file.
 - **Persistence:** everything is kept in the browser; backup and restore through a file, which is also how to move between devices.
 
-- **Corrections:** places and addresses of events can be corrected; probable places are exported only once confirmed.
+- **Corrections:** places and addresses of events can be corrected; nothing is guessed in the exported file.
 - **Work folder:** enriched GEDCOM (original plus corrections, nothing removed), photos and backup; ZIP export everywhere, automatic folder when run locally (any browser) or on Chrome and Edge.
 
 ## Out of scope

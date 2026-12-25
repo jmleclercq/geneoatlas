@@ -5,7 +5,7 @@ import { csv, enrichGedcom, slug, type WorkFile } from './export';
 import { browserTarget, serverStatus, serverTarget, setServerFolder, type ServerStatus, type Target } from './folder';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom } from './gedcom';
-import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, type LonLat, type Mode } from './geo';
+import { arc, GEOCODER_HOSTS, geocode, guessMode, MODES, searchAddress, type LonLat, type Mode } from './geo';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
@@ -41,6 +41,13 @@ let back: { view: View; place?: string } | undefined;
 let shown = '';
 /** Event being corrected. */
 let editing: string | undefined;
+/** Person whose right panel has been opened automatically. */
+let panelFor = '';
+/** Address form waiting for a click on the map. */
+let pointing: ((at: LonLat) => void) | undefined;
+/** Exact position of the selected step, to look for pictures around the house. */
+let focus: LonLat | undefined;
+const townPictures = new Map<string, HTMLElement[]>();
 /** Where work is saved on disk; `locked` means it needs a click before being written again. */
 let target: Target | undefined;
 let folderState: 'none' | 'ready' | 'locked' | 'error' = 'none';
@@ -77,6 +84,7 @@ const nameOf = (id: string | undefined, hide = hidden()) => {
 
 /** A position set by hand wins over the file, which wins over the geocoder. */
 function coordsOf(e: LifeEvent): LonLat | undefined {
+  if (e.precise && e.coords) return e.coords;
   const entry = e.place ? settings.geo[e.place] : undefined;
   return entry?.status === 'manual' ? entry.coords : e.coords ?? entry?.coords;
 }
@@ -88,7 +96,9 @@ function allEvents(): LifeEvent[] {
 
 function placeCoords(): Map<string, LonLat | undefined> {
   const out = new Map<string, LonLat | undefined>();
-  for (const e of allEvents()) if (e.place) out.set(e.place, out.get(e.place) ?? coordsOf(e));
+  // The position of a town comes from town-level records; an address only fills the gap.
+  for (const e of allEvents()) if (e.place) out.set(e.place, out.get(e.place) ?? (e.precise ? undefined : coordsOf(e)));
+  for (const e of allEvents()) if (e.place && !out.get(e.place)) out.set(e.place, coordsOf(e) ?? settings.geo[e.place]?.coords);
   return out;
 }
 
@@ -107,9 +117,10 @@ function rebuild() {
   const correct = (key: string, events: LifeEvent[]) => events.forEach((e, i) => {
     e.ref = `${key}#${i}`;
     const edit = settings.edits[e.ref];
-    if (!edit) return;
+    if (!edit || e.type === 'occupation') return;
     if (edit.place && edit.place !== e.place) { e.place = edit.place; e.coords = undefined; }
     if (edit.address) e.address = edit.address;
+    if (edit.coords) { e.coords = edit.coords; e.precise = true; }
   });
   for (const family of parsed.families.values()) correct(familyKey(family), family.events);
   for (const person of parsed.people.values()) {
@@ -119,11 +130,12 @@ function rebuild() {
       if (birth) {
         birth.address = a.address;
         birth.place ??= a.place;
+        if (a.coords) { birth.coords = a.coords; birth.precise = true; }
         return;
       }
       person.events.push({
         type: a.type, place: a.place, address: a.address, year: a.year,
-        sort: a.year ? a.year * 10000 : 0, notes: a.note, added: i,
+        sort: a.year ? a.year * 10000 : 0, notes: a.note, added: i, coords: a.coords, precise: !!a.coords,
       });
     });
   }
@@ -135,37 +147,97 @@ function changed() {
   render();
 }
 
-function editForm(e: LifeEvent) {
-  const place = h('input', { type: 'text', list: 'known-places', value: e.place ?? '' });
-  const address = h('input', { type: 'text', value: e.address ?? '' });
-  const close = () => { editing = undefined; renderSide(false); };
+interface HomeValues { place: string; address?: string; year?: number; coords?: LonLat }
+
+/** Town, address and year, with a worldwide address search or a click on the map to set the exact position. */
+function homeForm(initial: Partial<HomeValues>, withYear: boolean, onSave: (v: HomeValues) => void, extra: Node[] = []) {
+  let coords = initial.coords;
+  const town = h('input', { type: 'text', list: 'known-places', value: initial.place ?? '' });
+  const address = h('input', { type: 'text', value: initial.address ?? '' });
+  const year = h('input', { type: 'text', inputmode: 'numeric', value: initial.year ? String(initial.year) : '' });
+  const status = h('p', { class: 'muted small' }, coords ? `📍 ${t('home.exact')}` : '');
+  const results = h('div');
+  // A position belongs to the text it was found for.
+  const forget = () => { coords = undefined; status.textContent = ''; };
+  town.addEventListener('input', forget);
+  address.addEventListener('input', forget);
+  const setExact = (at: LonLat) => { coords = at; status.textContent = `📍 ${t('home.exact')}`; results.replaceChildren(); };
+
+  const search = async () => {
+    const query = [address.value, town.value].map((x) => x.trim()).filter(Boolean).join(', ');
+    if (!query) return;
+    results.replaceChildren(h('p', { class: 'muted' }, '…'));
+    try {
+      const hits = await searchAddress(query, lang);
+      results.replaceChildren(...(hits.length ? hits.map((hit) => h('button', { class: 'row', onclick: () => {
+        // Reuse the spelling of the file when the town is already known.
+        const known = [...placeCoords().keys()].find((x) => townName(x).toLowerCase() === hit.town.toLowerCase());
+        town.value = known ?? [hit.town, hit.country].filter(Boolean).join(', ');
+        setExact(hit.coords);
+        map?.flyTo(hit.coords, true);
+      } }, hit.label)) : [h('p', { class: 'muted' }, t('home.noResult'))]));
+    } catch {
+      results.replaceChildren(h('p', { class: 'muted' }, t('geo.error')));
+    }
+  };
+
   return h('div', { class: 'suggestion' },
     h('datalist', { id: 'known-places' }, [...placeCoords().keys()].sort().map((x) => h('option', { value: x }))),
-    h('label', { class: 'field' }, t('notes.town'), place),
+    h('label', { class: 'field' }, t('notes.town'), town),
     h('label', { class: 'field' }, t('notes.address'), address),
+    withYear ? h('label', { class: 'field' }, t('notes.year'), year) : '',
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn alt', onclick: search }, `🔍 ${t('home.search')}`),
+      h('button', { class: 'btn alt', onclick: () => {
+        pointing = setExact;
+        status.textContent = t('home.clickMap');
+      } }, `📍 ${t('places.pick')}`)),
+    results, status,
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: () => {
-        settings.edits[e.ref!] = { place: place.value.trim() || undefined, address: address.value.trim() || undefined };
+        if (!town.value.trim()) { town.focus(); return; }
         editing = undefined;
-        changed();
+        pointing = undefined;
+        onSave({
+          place: town.value.trim(), address: address.value.trim() || undefined,
+          year: Number(year.value) || undefined, coords,
+        });
       } }, t('edit.save')),
-      h('button', { class: 'btn alt', onclick: close }, t('action.close')),
-      settings.edits[e.ref!] ? h('button', { class: 'btn alt', onclick: () => {
-        delete settings.edits[e.ref!];
-        editing = undefined;
-        changed();
-      } }, t('edit.reset')) : ''));
+      h('button', { class: 'btn alt', onclick: () => { editing = undefined; pointing = undefined; renderSide(false); } }, t('action.close')),
+      ...extra));
 }
 
-/** ✏️ on any event of the file, ✓ to confirm a probable place so that it gets exported. */
-function editButtons(e: LifeEvent) {
-  if (!e.ref || e.type === 'childBirth') return [];
-  return [
-    e.placeDeduced && h('button', { class: 'mode', title: t('edit.confirm'), 'aria-label': t('edit.confirm'), onclick: () => {
-      settings.edits[e.ref!] = { ...settings.edits[e.ref!], place: e.place };
+function editForm(person: Person, e: LifeEvent) {
+  if (e.added !== undefined) {
+    const list = settings.added[keyOf(person)];
+    return homeForm({ ...list[e.added], coords: list[e.added].coords }, true, (v) => {
+      list[e.added!] = { ...list[e.added!], ...v };
       changed();
-    } }, '✓'),
-    h('button', { class: 'mode', title: t('edit.title'), 'aria-label': t('edit.title'), onclick: () => { editing = e.ref; renderSide(false); } }, '✏️'),
+    });
+  }
+  const ref = e.ref!;
+  const reset = settings.edits[ref] ? [h('button', { class: 'btn alt', onclick: () => {
+    delete settings.edits[ref];
+    editing = undefined;
+    changed();
+  } }, t('edit.reset'))] : [];
+  return homeForm({ place: e.place, address: e.address, coords: e.precise ? e.coords : undefined }, false, ({ place, address, coords }) => {
+    settings.edits[ref] = { place, address, coords };
+    changed();
+  }, reset);
+}
+
+const editKey = (e: LifeEvent) => (e.added !== undefined ? `added#${e.added}` : e.ref);
+
+/** ✏️ on the events that have a place of their own, 🗑 on the homes added by the user. */
+function editButtons(person: Person, e: LifeEvent) {
+  if (e.type === 'childBirth' || e.type === 'occupation') return [];
+  return [
+    h('button', { class: 'mode', title: t('edit.title'), 'aria-label': t('edit.title'), onclick: () => { editing = editKey(e); renderSide(false); } }, '✏️'),
+    e.added !== undefined && h('button', { class: 'mode', title: t('notes.remove'), 'aria-label': t('notes.remove'), onclick: () => {
+      settings.added[keyOf(person)].splice(e.added!, 1);
+      changed();
+    } }, '🗑'),
   ];
 }
 
@@ -404,6 +476,7 @@ function openPerson(id: string, place?: string) {
   personId = id;
   view = 'life';
   openPlace = undefined;
+  panelFor = '';
   const at = place ? stopsOf(tree!.people.get(id)!).findIndex((s) => s.event.place === place) : -1;
   step = at < 0 ? Infinity : at;
   render();
@@ -559,20 +632,24 @@ function personSearch(current: string, onPick: (id: string) => void) {
 
 interface Stop { event: LifeEvent; at?: LonLat; from?: LonLat; mode?: Mode; key: string }
 
+/** A child's birth tells where the child was born, not that the parent moved there. */
+const onRoute = (e: LifeEvent) => e.type !== 'childBirth';
+
 function stopsOf(person: Person): Stop[] {
   let previous: LonLat | undefined;
-  // Undated occupations are not steps of the journey: they are listed under the name.
-  const events = journey(tree!, person, hidden()).filter((e) => e.type !== 'occupation' || e.year !== undefined);
+  // Occupations are listed under the name; homes without a year cannot be placed on the route.
+  const events = journey(tree!, person, hidden())
+    .filter((e) => e.type !== 'occupation' && (e.type !== 'residence' || e.year !== undefined));
   return events.map((event, i) => {
     const at = coordsOf(event);
-    const moved = at && previous && (at[0] !== previous[0] || at[1] !== previous[1]);
+    const moved = onRoute(event) && at && previous && (at[0] !== previous[0] || at[1] !== previous[1]);
     const key = `${person.id}:${event.type}:${event.sort || i}:${event.place}`;
     const stopAt: Stop = { event, at, key };
     if (moved) {
       stopAt.from = previous;
       stopAt.mode = settings.modes[key] ?? guessMode(previous!, at, event.year);
     }
-    if (at) previous = at;
+    if (at && onRoute(event)) previous = at;
     return stopAt;
   });
 }
@@ -596,20 +673,15 @@ function lifeView(fit: boolean) {
   const birth = yearOf(person, 'birth', 'baptism');
   const death = yearOf(person, 'death', 'burial');
 
-  const rows = stops.map((s, i) => editing && s.event.ref === editing ? editForm(s.event) : h('div', { class: i === step ? 'row on' : 'row' },
+  const rows = stops.map((s, i) => editing && editKey(s.event) === editing ? editForm(person!, s.event) : h('div', { class: i === step ? 'row on' : 'row' },
     h('button', { class: 'year', onclick: () => goTo(i) }, s.event.year ?? '—'),
     h('button', { class: 'grow', onclick: () => goTo(i) },
       t(`event.${s.event.type}`), s.event.detail ? ` · ${s.event.detail}` : '',
       s.event.relative ? ` · ${nameOf(s.event.relative, hide)}` : '',
       s.event.deduced ? h('span', { class: 'tag' }, t('life.deduced')) : '',
-      h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace'),
-        s.event.placeDeduced ? ` (${t('place.probable')})` : ''),
+      h('br'), h('span', { class: 'muted' }, s.event.place ?? t('life.noplace')),
       s.event.address ? h('span', { class: 'muted block' }, `🏠 ${s.event.address}`) : ''),
-    ...editButtons(s.event),
-    s.event.added !== undefined && h('button', { class: 'mode', title: t('notes.remove'), 'aria-label': t('notes.remove'), onclick: () => {
-      settings.added[keyOf(person!)].splice(s.event.added!, 1);
-      changed();
-    } }, '🗑'),
+    ...editButtons(person!, s.event),
     s.mode && h('button', {
       class: 'mode', title: `${t(`mode.${s.mode}`)} — ${t('mode.change')}`, 'aria-label': t(`mode.${s.mode}`),
       onclick: () => {
@@ -624,14 +696,23 @@ function lifeView(fit: boolean) {
     map?.stop();
     step = i;
     renderSide(false);
-    const at = stops[i].at;
-    if (at) map?.flyTo(at);
-    const place = stops[i].event.place;
-    if (place) showPlace(place);
+    const { at, event } = stops[i];
+    focus = event.precise ? at : undefined;
+    if (at) map?.flyTo(at, !!focus);
+    if (event.place) showPlace(event.place);
   }
 
-  const media = person.media.filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:'));
-  const jobs = journey(tree!, person, hide).filter((e) => e.type === 'occupation');
+  const events = journey(tree!, person, hide);
+  const jobs = events.filter((e) => e.type === 'occupation');
+  const undated = events.filter((e) => e.type === 'residence' && e.year === undefined);
+  // Show something on the right as soon as a person is chosen (on a phone it would hide the map).
+  if (panelFor !== person.id) {
+    panelFor = person.id;
+    focus = undefined;
+    const first = stops[step]?.event.place && step < stops.length - 1 ? stops[step]
+      : stops.find((s) => s.event.type === 'residence' && s.event.place) ?? stops.find((s) => s.event.place);
+    openPlace = innerWidth >= 760 ? first?.event.place : undefined;
+  }
   const notes = notesAbout(person);
   const suggestions = suggestionsFor(person);
   const summary = h('div', { class: 'person-head' },
@@ -640,18 +721,28 @@ function lifeView(fit: boolean) {
     h('p', { class: 'muted' }, birth || death ? `${birth ?? '?'} – ${death ?? ''}` : ''));
 
   side.append(
-    ...personSearch(person.id, (id) => { map?.stop(); back = undefined; personId = id; step = Infinity; renderSide(); }),
+    ...personSearch(person.id, (id) => { map?.stop(); back = undefined; personId = id; step = Infinity; render(); }),
     summary,
-    // Dated occupations are steps of the journey, edited there.
-    ...jobs.filter((j) => j.year === undefined).map((j) => editing && j.ref === editing ? editForm(j) : h('div', { class: 'row' },
-      h('span', { class: 'grow' }, `💼 ${j.detail ?? t('event.occupation')}`,
-        h('span', { class: 'muted' }, j.place ? ` · ${townName(j.place)}${j.placeDeduced ? ` (${t('place.probable')})` : ''}` : ''),
-        j.address ? h('span', { class: 'muted block' }, `🏠 ${j.address}`) : ''),
-      ...editButtons(j))),
+    ...jobs.map((j) => h('p', {}, `💼 ${j.detail ?? t('event.occupation')}`,
+      h('span', { class: 'muted' }, j.year ? ` · ${j.year}` : ''))),
     h('h3', {}, t('life.title')),
     ...(stops.length ? rows : [h('p', { class: 'muted' }, t('life.empty'))]),
     stops.some((s) => s.from) ? h('button', { class: 'btn', onclick: () => play(stops) }, `▶ ${t('life.play')}`) : '',
+    ' ',
+    editing === 'new'
+      ? homeForm({}, true, (v) => {
+          (settings.added[keyOf(person!)] ??= []).push({ type: 'residence', note: '', ...v });
+          changed();
+        })
+      : h('button', { class: 'btn alt', onclick: () => { editing = 'new'; renderSide(false); } }, `➕ ${t('home.add')}`),
   );
+  if (undated.length) {
+    side.append(h('h3', {}, t('home.undated')), h('p', { class: 'muted small' }, t('home.undatedHelp')),
+      ...undated.map((e) => editing && editKey(e) === editing ? editForm(person!, e) : h('div', { class: 'row' },
+        h('button', { class: 'grow', onclick: () => e.place && showPlace(e.place) }, e.place ?? t('life.noplace'),
+          e.address ? h('span', { class: 'muted block' }, `🏠 ${e.address}`) : ''),
+        ...editButtons(person!, e))));
+  }
   if (suggestions.length) {
     side.append(h('details', { class: 'block-details', open: true },
       h('summary', {}, t('notes.found', { n: suggestions.length })),
@@ -663,15 +754,8 @@ function lifeView(fit: boolean) {
       h('summary', {}, t('life.notes')),
       ...notes.map((n) => h('p', { class: 'note-text' }, n.label ? h('strong', {}, `${n.label} — `) : '', n.text))));
   }
-  if (media.length) {
-    side.append(h('h3', {}, t('life.media')), showMedia
-      ? h('div', { class: 'photos' }, [...new Set(media)].map((src) =>
-          h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, h('img', { src, alt: '', referrerpolicy: 'no-referrer' }))))
-      : h('button', { class: 'btn alt', onclick: () => { showMedia = true; renderSide(false); } }, t('life.mediaShow')));
-  }
-
   drawJourney(stops);
-  if (fit) map?.fit(stops.flatMap((s) => (s.at ? [s.at] : [])));
+  if (fit) map?.fit(stops.flatMap((s) => (s.at && onRoute(s.event) ? [s.at] : [])));
 }
 
 function drawJourney(stops: Stop[]) {
@@ -679,8 +763,8 @@ function drawJourney(stops: Stop[]) {
   const seen = new Set<string>();
   const pins: Pin[] = [];
   for (const s of stops) {
-    if (!s.at || !s.event.place || seen.has(s.event.place)) continue;
-    seen.add(s.event.place);
+    if (!s.at || !s.event.place || !onRoute(s.event) || seen.has(String(s.at))) continue;
+    seen.add(String(s.at));
     pins.push(placePin(s.event.place, s.at, pin(pins.length + 1)));
   }
   map?.setPins(pins);
@@ -697,9 +781,10 @@ function play(stops: Stop[]) {
     const s = stops[n];
     step = n - 1;
     renderSide(false);
+    if (openPlace && s.event.place) { focus = s.event.precise ? s.at : undefined; showPlace(s.event.place); }
     map?.travel(s.from!, s.at!, s.mode!, trail(stops, n - 1, accent()), accent(), () => next(n));
   };
-  map?.fit(stops.flatMap((s) => (s.at ? [s.at] : [])));
+  map?.fit(stops.flatMap((s) => (s.at && onRoute(s.event) ? [s.at] : [])));
   next(first);
 }
 
@@ -878,25 +963,32 @@ function renderPlace() {
 
   const commons = h('div', { class: 'photos' });
   /** Nearby finds geotagged pictures; by name also finds old postcards, which rarely have a position. */
-  const loadCommons = async (search: Record<string, string>) => {
+  const loadCommons = async (search: Record<string, string>, cache?: string) => {
     const params = new URLSearchParams({
       origin: '*', action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', ...search,
     });
     try {
-      const data = await (await fetch(`https://commons.wikimedia.org/w/api.php?${params}`)).json();
+      const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`);
+      const data = await res.json();
+      // A refusal is not the same as "no picture": say so and do not keep it.
+      if (!res.ok || data.error) throw new Error('Wikimedia');
       const pages = Object.values(data.query?.pages ?? {}) as
         { title: string; imageinfo?: { thumburl: string; descriptionurl: string }[] }[];
       const found = pages.flatMap((p) => (p.imageinfo ? [h('figure', {},
         h('a', { href: p.imageinfo[0].descriptionurl, target: '_blank', rel: 'noopener' },
           h('img', { src: p.imageinfo[0].thumburl, alt: p.title })))] : []));
-      commons.replaceChildren(...(found.length ? found : [h('p', { class: 'muted' }, t('place.commonsNone'))]));
+      const content = found.length ? found : [h('p', { class: 'muted' }, t('place.commonsNone'))];
+      if (cache) townPictures.set(cache, content);
+      commons.replaceChildren(...content);
     } catch {
-      commons.replaceChildren(h('p', { class: 'muted' }, t('place.commonsNone')));
+      commons.replaceChildren(h('p', { class: 'muted' }, t('place.commonsBusy')),
+        h('button', { class: 'btn alt', onclick: () => loadCommons(search, cache) }, t('action.retry')));
     }
   };
+  const around = focus ?? at;
   const nearby = () => loadCommons({
-    generator: 'geosearch', ggsnamespace: '6', ggsradius: '5000', ggslimit: '12', ggscoord: `${at![1]}|${at![0]}`,
-  });
+    generator: 'geosearch', ggsnamespace: '6', ggsradius: focus ? '500' : '5000', ggslimit: '8', ggscoord: `${around![1]}|${around![0]}`,
+  }, String(around));
   const byName = () => loadCommons({
     generator: 'search', gsrnamespace: '6', gsrlimit: '12', gsrsearch: `filetype:bitmap "${townName(place)}" ${t('place.oldTerm')}`,
   });
@@ -915,11 +1007,32 @@ function renderPlace() {
     ].map(([name, href]) => h('a', { class: 'btn alt', href, target: '_blank', rel: 'noopener noreferrer' }, `${name} ↗`));
   };
 
+  if (around) {
+    const cached = townPictures.get(String(around));
+    if (cached) commons.replaceChildren(...cached);
+    else nearby();
+  }
+
+  const person = view === 'life' ? tree.people.get(personId) : undefined;
+  const portraits = [...new Set((person && !hide.has(person.id) ? person.media : [])
+    .filter((m) => /^https?:\/\//i.test(m)).map((m) => m.replace(/^http:/i, 'https:')))];
+  const personBlock = portraits.length ? [
+    h('h3', {}, `${t('person.pictures')} · ${person!.name}`),
+    h('div', { class: 'photos' }, portraits.map((src) => {
+      const link = h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' });
+      const img = h('img', { src, alt: person!.name, referrerpolicy: 'no-referrer',
+        onerror: () => link.replaceChildren(h('span', { class: 'btn alt' }, `${t('picture.open')} ↗`)) });
+      link.append(img);
+      return link;
+    })),
+  ] : [];
+
   const addresses = [...new Set(mentions.flatMap((m) => (m.event.address ? [m.event.address] : [])))];
   placePanel.append(
     h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => { openPlace = undefined; renderPlace(); } }, '✕'),
     h('h2', {}, townName(place)),
     h('p', { class: 'muted' }, place),
+    ...personBlock,
     h('label', { class: 'field' }, t('place.address'), address),
     ...addresses.map((a) => h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
       href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`)),
@@ -930,8 +1043,7 @@ function renderPlace() {
     h('p', { class: 'muted small' }, t('place.stored')),
   );
   placePanel.append(
-    h('h3', {}, t('place.more')),
-    at ? h('button', { class: 'btn alt wide', onclick: nearby }, `🖼 ${t('place.commons')}`) : '',
+    h('h3', {}, around ? t('place.townViews') : t('place.more')),
     h('button', { class: 'btn alt wide', onclick: byName }, `🕰 ${t('place.commonsName')}`),
     commons,
     h('div', { class: 'links' }, searchLinks()),
@@ -955,6 +1067,9 @@ function setView(v: View) {
   map?.stop();
   back = undefined;
   view = v;
+  panelFor = '';
+  editing = undefined;
+  pointing = undefined;
   openPlace = undefined;
   picking = undefined;
   render();
@@ -1058,6 +1173,7 @@ async function start() {
   }
   try {
     map = new MapView(mapBox, (at) => {
+      if (pointing) { pointing(at); pointing = undefined; return; }
       if (!picking) return;
       settings.geo[picking] = { status: 'manual', coords: at };
       picking = undefined;

@@ -18,7 +18,8 @@ Explore your family tree on a map.
 There is no server and no account. Your GEDCOM file and photos stay in your browser. These requests do leave your device:
 - place names, sent to find their position (only when you ask): French ones to the [IGN geocoder](https://geoservices.ign.fr), the others to [Nominatim](https://nominatim.openstreetmap.org), and to [Photon](https://photon.komoot.io) as a last resort
 - map tiles from [OpenFreeMap](https://openfreemap.org) and IGN
-- image searches on Wikimedia Commons (other image sites open only when you click their link), and pictures linked in your GEDCOM (only when you ask)
+- the position of the place on screen, sent to Wikimedia Commons to show views around it, and pictures linked in your GEDCOM
+- address searches (only when you ask), and other image sites only when you click their link
 
 Living people are hidden by default. Make backups: a browser can erase its stored data.
 

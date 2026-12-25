@@ -12,8 +12,8 @@ export interface LifeEvent {
   address?: string;
   detail?: string;
   notes?: string;
-  /** True when the place was guessed from another event of the same life. */
-  placeDeduced?: boolean;
+  /** True when `coords` is the exact position of an address, not of the town. */
+  precise?: boolean;
   /** Where the event comes from, to store a correction: "record#position". */
   ref?: string;
   /** Added by the user from a note. */
