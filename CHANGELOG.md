@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Importing a newer file recognises an address written before the town, as Geneanet does: `[address] - Town`.
+- In the list of changes, a couple follows one of the spouses instead of coming at the end.
+
 ## 1.1.1 — 2026-12-25
 
 - The demonstration family has AI-generated portraits, said so on screen.

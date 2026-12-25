@@ -106,12 +106,24 @@ function matchEvents(olds: LifeEvent[], news: LifeEvent[], edit: (i: number) => 
   return out;
 }
 
+/** Some software, Geneanet among them, writes the address before the town: "[4 rue Neuve] - Paris". */
+function splitAddresses(tree: Tree) {
+  for (const { events } of [...tree.people.values(), ...tree.families.values()]) {
+    for (const e of events) {
+      const found = /^\s*\[([^\]]+)\]\s*-\s*(.+)$/.exec(e.place ?? '');
+      if (found) { e.address ??= found[1].trim(); e.place = found[2]; }
+    }
+  }
+}
+
 /** `undefined` when the new file is another genealogy: there is then nothing to compare. */
 export function compare(
   before: Tree, after: Tree,
   settings: Pick<Settings, 'edits' | 'added' | 'dismissed' | 'review'>,
   photos: Photo[],
 ): Comparison | undefined {
+  splitAddresses(before);
+  splitAddresses(after);
   const people = matchPeople(before, after);
   if (people.size < before.people.size / 5) return undefined;
   const families = matchFamilies(before, after, people);
@@ -122,6 +134,8 @@ export function compare(
   let done = 0;
   let pending = 0;
   let serial = 0;
+  /** Notes whose place is now in the file: not to be suggested again. */
+  const settled: string[] = [];
   const doubt = (r: Omit<Review, 'id'>) => review.push({ ...r, id: `${Date.now().toString(36)}-${serial++}` });
 
   const records = [
@@ -211,6 +225,7 @@ export function compare(
       const bare = there.find(({ e, j }) => home.address && !e.address && !!home.year && e.year === home.year && !known.has(j));
       if (exact) {
         done++;
+        if (home.note) settled.push(`${now.key}|${home.note}`);
         const ref = `${now.key}#${exact.j}`;
         if (home.coords && !near(home.coords, exact.e.coords)) edits[ref] ??= { coords: home.coords, carried: true };
       } else if (otherYear) {
@@ -247,5 +262,5 @@ export function compare(
     if (person !== photo.person || reported !== !!photo.reported) changed.push({ ...photo, person, reported });
   }
 
-  return { settings: { edits, added, dismissed, review }, photos: changed, done, pending };
+  return { settings: { edits, added, dismissed: [...dismissed, ...settled], review }, photos: changed, done, pending };
 }

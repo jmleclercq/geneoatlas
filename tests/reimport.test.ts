@@ -93,6 +93,14 @@ describe('a newer file of the same genealogy', () => {
     expect(out.pending).toBe(1);
   });
 
+  it('reads an address written before the town', () => {
+    const settings = work({ added: { [KEY]: [{ ...added, note: 'Lived in Paris.' }] } });
+    const out = run(settings, withAnn(birth, { tag: 'RESI', date: '1930', place: '[4 Rue Neuve] - Paris, Seine, France' }, death));
+    expect(out.settings.added).toEqual({});
+    expect([out.done, out.pending]).toEqual([1, 0]);
+    expect(out.settings.dismissed).toContain(`${KEY}|Lived in Paris.`);
+  });
+
   it('keeps an open question through the next import', () => {
     const first = run(work({ edits: { [`${KEY}#1`]: { date: '1979' } } }), withAnn(birth, { ...death, date: '1981' }));
     const second = run(work(first.settings), withAnn(birth, home, { ...death, date: '1981' }), withAnn(birth, { ...death, date: '1981' }));

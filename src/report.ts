@@ -5,7 +5,7 @@
 import { parseDate, typedDate } from './gedcom';
 import { townName } from './model';
 import type { Added, Edit, Review } from './store';
-import type { LifeEvent, Tree } from './types';
+import type { Family, LifeEvent, Tree } from './types';
 
 export interface ReportInput {
   /** The tree as imported, without any correction. */
@@ -42,11 +42,18 @@ export function buildReport({ original, edits, added, photos, keyOf, t, places =
   const add = (title: string, ...lines: string[]) => sections.set(title, [...(sections.get(title) ?? []), ...lines]);
   const nameOf = (id?: string) => original.people.get(id ?? '')?.name ?? '?';
 
+  const couple = (f: Family) => ({
+    key: keyOf(f.id), title: line(`${nameOf(f.husband)} × ${nameOf(f.wife)} (${f.id.replace(/@/g, '')})`), events: f.events,
+  });
+  // A couple follows one of its spouses, so that nothing about a person is left far down the list.
+  const spouseOf = (f: Family) => [f.husband, f.wife].find((id) => original.people.has(id ?? ''));
+  const families = [...original.families.values()];
   const owners = [
-    ...[...original.people.values()].map((p) => ({ key: keyOf(p.id), title: line(`${p.name} (${p.id.replace(/@/g, '')})`), events: p.events })),
-    ...[...original.families.values()].map((f) => ({
-      key: keyOf(f.id), title: line(`${nameOf(f.husband)} × ${nameOf(f.wife)} (${f.id.replace(/@/g, '')})`), events: f.events,
-    })),
+    ...[...original.people.values()].flatMap((p) => [
+      { key: keyOf(p.id), title: line(`${p.name} (${p.id.replace(/@/g, '')})`), events: p.events },
+      ...families.filter((f) => spouseOf(f) === p.id).map(couple),
+    ]),
+    ...families.filter((f) => !spouseOf(f)).map(couple),
   ];
 
   const change = (label: string, before: string | undefined, after: string) =>
