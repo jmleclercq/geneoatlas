@@ -50,6 +50,7 @@ La démo suit les Martel, une famille inventée de 29 personnes : boulangers à 
 - 📷 **Vos photos** de maisons et de commerces, rattachées à leur adresse
 - 🔎 **Les indices de vos notes** transformés en lieux à confirmer
 - ✏️ **Corrections et domiciles** partout dans le monde, avec la liste à reporter dans votre logiciel
+- 🔁 **Réimportez** votre fichier mis à jour : ce qui est reporté quitte la liste, le reste demeure
 - 📁 **Votre travail reste à vous** : dans le navigateur ou dans un dossier de votre choix
 - 🎨 **Trois thèmes** et les vôtres · 🌍 français, anglais, espagnol et la vôtre
 - 📱 **Ordinateur et téléphone**

@@ -2,18 +2,19 @@ import { sheetHandle } from './sheet';
 import './style.css';
 import { zipSync } from 'fflate';
 import { buildBackup, download, importBackup } from './backup';
-import { BACKUP, DATA, slug, type WorkFile } from './export';
+import { BACKUP, BEFORE_IMPORT, DATA, slug, type WorkFile } from './export';
+import { compare, familyKey, keyOf } from './reimport';
+import { buildReport, describeReview } from './report';
 import { browserTarget, serverStatus, serverTarget, setServerFolder, type ServerStatus, type Target } from './folder';
 import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, searchAddress, type LonLat } from './geo';
-import { buildReport } from './report';
 import { viewId, aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
 import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces, readable, photoAddress, ownPictures } from './model';
-import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
+import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Review, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
 import type { Family, LifeEvent, Person, Tree } from './types';
 
@@ -72,9 +73,11 @@ const side = h('aside', { id: 'side', class: 'card' });
 const placePanel = h('aside', { id: 'place', class: 'card' });
 const welcome = h('div', { id: 'welcome' });
 const folderDialog = h('dialog', { id: 'folder', class: 'card' });
+const reviewDialog = h('dialog', { id: 'review', class: 'card' });
+let showReview = false;
 const overview = h('button', { id: 'overview', class: 'card', onclick: () => { map?.stop(); step = Infinity; renderSide(true); } });
 const grip = h('button', { id: 'grip' });
-app.append(mapBox, header, side, placePanel, overview, grip, welcome, folderDialog);
+app.append(mapBox, header, side, placePanel, overview, grip, welcome, folderDialog, reviewDialog);
 sheetHandle(grip);
 let map: MapView | undefined;
 
@@ -118,10 +121,6 @@ function placeCoords(): Map<string, LonLat | undefined> {
 
 
 /* ---------- places found in notes ---------- */
-
-const keyOf = (p: Person) => `${p.id}|${p.name}`;
-
-const familyKey = (f: Family) => `${f.id}|${f.husband ?? ''}|${f.wife ?? ''}`;
 
 /** Reads the file again, then applies the user's corrections and additions. */
 /** Gives every writing of a town the same name. The file itself is left as it is. */
@@ -296,12 +295,11 @@ const ownerKeys = () => new Map<string, string>([
   ...[...tree!.families.values()].map((f) => [f.id, familyKey(f)] as [string, string]),
 ]);
 
-async function workFiles(): Promise<WorkFile[]> {
-  const named = (await allPhotos()).map((p) => ({ ...p, file: photoFile(p) }));
+async function notesText(named: (Photo & { file: string })[]) {
   const keys = ownerKeys();
-  const notes = buildReport({
+  return buildReport({
     original: parseGedcom(settings.gedcom!),
-    edits: settings.edits, added: settings.added, t,
+    edits: settings.edits, added: settings.added, t, source: settings.source, review: settings.review,
     keyOf: (id) => keys.get(id)!,
     places: placeAlias,
     photos: named.flatMap((p) => {
@@ -309,7 +307,14 @@ async function workFiles(): Promise<WorkFile[]> {
       return home ? home.people.map((x) => ({ ...p, person: keyOf(x) })) : [p];
     }),
   });
+}
+
+async function workFiles(): Promise<WorkFile[]> {
+  const named = (await allPhotos()).map((p) => ({ ...p, file: photoFile(p) }));
+  const notes = await notesText(named);
+  const previous = settings.previousNotes;
   return [
+    ...(previous ? [{ path: 'geneoatlas-notes-previous.md', blob: new Blob(['\uFEFF', previous]) }] : []),
     { path: 'geneoatlas-notes.md', blob: new Blob(['\uFEFF', notes]) },
     { path: 'geneoatlas-README.txt', blob: new Blob(['\uFEFF', t('export.readme')]) },
     ...named.map((p) => ({ path: p.file, blob: p.blob })),
@@ -446,9 +451,11 @@ function renderFolder() {
       h('p', { class: 'muted small' }, t('storage.browserHint')));
     return;
   }
+  const waiting = settings.review?.length;
   const parts: (Node | string)[] = [
     close,
     h('h2', {}, `📁 ${t('folder.title')}`),
+    waiting ? h('button', { class: 'btn wide', onclick: () => { folderDialog.close(); openReview(); } }, `⚠️ ${t('review.open', { n: waiting })}`) : '',
     h('p', {}, target ? t(`folder.${folderState}`, { name: target.name }) : t('folder.none')),
   ];
   if (settings.demo) parts.push(h('p', { class: 'notice' }, t('folder.demo')));
@@ -585,10 +592,22 @@ function useTree(text: string): boolean {
   return true;
 }
 
-async function openGedcom(text: string, demo = false) {
+async function openGedcom(text: string, demo = false, name = '') {
+  const unchanged = settings.gedcom === text;
+  // What is compared with a newer file, and kept as it was before touching anything.
+  const previous = settings.gedcom && !settings.demo && tree && !demo && !unchanged
+    ? {
+      tree: parseGedcom(settings.gedcom),
+      notes: await notesText((await allPhotos()).map((p) => ({ ...p, file: photoFile(p) }))),
+      backup: await buildBackup(settings),
+    }
+    : undefined;
   const previousRoot = settings.root;
   settings.root = undefined;
   if (!useTree(text)) { settings.root = previousRoot; message = t('error.empty'); render(); return; }
+  // A first import has nothing to compare with: the file is only noted.
+  if (previous) await carryOver(previous, name);
+  else if (!demo && !(unchanged && settings.source)) settings.source = { name: name || 'GEDCOM', date: new Date().toLocaleDateString(lang) };
   settings.demo = demo;
   back = undefined;
   message = '';
@@ -598,9 +617,72 @@ async function openGedcom(text: string, demo = false) {
   render();
 }
 
+/** Compares the user's work with the newer file, after keeping a copy of it as it was. */
+async function carryOver(previous: { tree: Tree; notes: string; backup: Blob }, name: string) {
+  const result = compare(previous.tree, parseGedcom(settings.gedcom!), settings, await allPhotos());
+  settings.source = { name: name || 'GEDCOM', date: new Date().toLocaleDateString(lang) };
+  // Another genealogy: the work stays as it is, for when the first file comes back.
+  if (!result) return;
+  const worked = result.done + result.pending + result.settings.review!.length > 0;
+  if (worked) {
+    if (target && folderState === 'ready') await target.write([{ path: BEFORE_IMPORT, blob: previous.backup }]).catch(() => {});
+    settings.previousNotes = previous.notes;
+    settings.source.done = result.done;
+    settings.source.pending = result.pending;
+  }
+  Object.assign(settings, result.settings);
+  for (const photo of result.photos) await putPhoto(photo);
+  rebuild();
+  if (worked) showReview = true;
+}
+
+/** Keeps the user's version, or gives it up. */
+function answer(item: Review, keep: boolean) {
+  if (keep && item.type === 'conflict' && item.ref) settings.edits[item.ref] = { ...settings.edits[item.ref], ...item.edit, carried: false };
+  if (keep && item.type === 'home' && item.owner && item.home) (settings.added[item.owner] ??= []).push(item.home);
+  if (!keep && item.type === 'lostPerson' && item.owner) {
+    delete settings.added[item.owner];
+    Object.keys(settings.edits).filter((ref) => ref.startsWith(`${item.owner}#`)).forEach((ref) => delete settings.edits[ref]);
+  }
+  // What the user keeps is one more change to carry over.
+  if (keep && settings.source?.pending !== undefined) settings.source.pending++;
+  settings.review = settings.review!.filter((x) => x.id !== item.id
+    && !(!keep && item.type === 'lostPerson' && x.type === 'lostPerson' && x.owner === item.owner));
+  changed();
+  renderReview();
+}
+
+function renderReview() {
+  if (!reviewDialog.open) return;
+  const items = settings.review ?? [];
+  const { done, pending } = settings.source ?? {};
+  reviewDialog.replaceChildren(
+    h('button', { class: 'close', 'aria-label': t('action.close'), onclick: () => reviewDialog.close() }, '✕'),
+    h('h2', {}, t('review.title')),
+    done === undefined ? '' : h('p', {}, t('review.summary', { done, pending: pending ?? 0 })),
+    h('p', { class: 'muted small' }, items.length ? t('review.intro', { n: items.length }) : t('review.none')),
+    ...items.map((item) => {
+      const { title, reason, mine, file } = describeReview(item, t);
+      const choice = item.type === 'conflict' || item.type === 'home';
+      return h('div', { class: 'doubt' },
+        h('strong', {}, title),
+        h('p', { class: 'muted small' }, reason),
+        mine ? h('p', { class: 'small' }, `${t('review.mine')} : ${mine}`) : '',
+        file ? h('p', { class: 'small' }, `${t('review.file')} : ${file}`) : '',
+        choice ? h('button', { class: 'btn alt', onclick: () => answer(item, true) }, t('review.keepMine')) : '',
+        h('button', { class: 'btn alt', onclick: () => answer(item, false) }, t(choice ? 'review.keepFile' : 'review.drop')));
+    }),
+    h('p', { class: 'muted small' }, t('review.where')));
+}
+
+function openReview() {
+  if (!reviewDialog.open) reviewDialog.showModal();
+  renderReview();
+}
+
 async function openFile(file: File) {
   try {
-    await openGedcom(decode(new Uint8Array(await file.arrayBuffer())));
+    await openGedcom(decode(new Uint8Array(await file.arrayBuffer())), false, file.name);
   } catch {
     message = t('error.file');
     render();
@@ -612,6 +694,7 @@ async function openFile(file: File) {
     asking = true;
     renderFolder();
   }
+  if (showReview) { showReview = false; openReview(); }
 }
 
 const openDemo = async () => openGedcom(await (await fetch('demo.ged')).text(), true);

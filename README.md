@@ -50,6 +50,7 @@ The demo follows the Martels, an invented family of 29 people: bakers in Paris, 
 - 📷 **Your photos** of houses and shops, tied to their address
 - 🔎 **Clues in your notes** turned into places for you to confirm
 - ✏️ **Corrections and homes** anywhere in the world, with a to-do list for your genealogy software
+- 🔁 **Re-import** your updated file: what you carried over leaves the list, the rest stays
 - 📁 **Your work stays yours**: in the browser or in a folder of your choice
 - 🎨 **Three themes** and your own · 🌍 English, French, Spanish and your own
 - 📱 **Computer and phone**

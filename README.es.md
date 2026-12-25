@@ -50,6 +50,7 @@ La demo sigue a los Martel, una familia inventada de 29 personas: panaderos en P
 - 📷 **Sus fotos** de casas y comercios, unidas a su dirección
 - 🔎 **Pistas de sus notas** convertidas en lugares por confirmar
 - ✏️ **Correcciones y domicilios** en todo el mundo, con la lista para su programa de genealogía
+- 🔁 **Vuelva a importar** su archivo actualizado: lo trasladado sale de la lista, el resto permanece
 - 📁 **Su trabajo sigue siendo suyo**: en el navegador o en una carpeta de su elección
 - 🎨 **Tres temas** y los suyos · 🌍 español, francés, inglés y el suyo
 - 📱 **Ordenador y teléfono**

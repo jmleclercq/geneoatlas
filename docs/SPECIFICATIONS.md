@@ -55,6 +55,14 @@ Light, dark and parchment themes; custom themes from a JSON file.
 - A picture is never attached by picking a name in a list: a picture of an address concerns those who lived there, one added from a journey concerns that person, the others are pictures of the town. On a journey with an address, the only button to add a photo is the one of that address.
 - Everything is also kept in the browser. Saving and resuming are in the Folder window: without a work folder, the work can be saved to one file and resumed, also on another device; with a folder, saving is automatic and only resuming is offered.
 - Work folder: the list of changes to enter by hand in the genealogy software (Markdown, one box per change), and photos; the application’s own files (backups) are kept apart in `geneoatlas-data/`, with a short explanation file. The notes and that file are written in the language of the interface, and rewritten when it changes. The application never writes a GEDCOM file. ZIP export everywhere; automatic folder when run locally (any browser) or on Chrome and Edge.
+
+### Importing a newer file
+- A first import has nothing to compare with: the file name and date are noted. An identical file, the demonstration or another genealogy (fewer than one person in five found) trigger no comparison.
+- Otherwise people are found even when renumbered or renamed, then their events, even when others were inserted.
+- **Carried over**: what the file now holds leaves the list (home, correction, photo whose file name it cites). The exact position is kept for the map.
+- **To carry over**: the rest is kept, and stays in the notes file.
+- **To check**: another date or address in the file, a home with another year, an event or person not found. Nothing is applied without an answer; these points stay available from the Folder button and appear in the notes.
+- Before comparing, the work is copied to `geneoatlas-data/geneoatlas-backup.before-import.json` and the old list to `geneoatlas-notes-previous.md`. The notes file names its GEDCOM, date and tally.
 - Nothing guessed by the application is written in the exported files.
 
 ### Files of any quality

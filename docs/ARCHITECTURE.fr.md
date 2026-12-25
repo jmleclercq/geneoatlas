@@ -22,6 +22,7 @@ Il n'y a pas de serveur d'application : le seul code serveur est une aide facult
 | `src/store.ts` | Stockage du navigateur (IndexedDB) |
 | `src/backup.ts` | Fichier de sauvegarde et restauration |
 | `src/report.ts` | Liste des modifications à reporter dans le logiciel |
+| `src/reimport.ts` | Comparaison avec un fichier plus récent : personnes, événements, reporté / à reporter / à vérifier |
 | `src/export.ts` | Noms et écriture des fichiers du dossier de travail |
 | `src/folder.ts`, `server/workfolder.ts` | Dossier de travail |
 | `src/i18n.ts`, `src/theme.ts` | Langues et thèmes, un fichier JSON chacun |

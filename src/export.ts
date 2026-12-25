@@ -2,6 +2,8 @@
 
 /** The application's own files live apart, so that nobody edits them by mistake. */
 export const DATA = 'geneoatlas-data';
+/** The work as it was before the last import of a newer file. */
+export const BEFORE_IMPORT = `${DATA}/geneoatlas-backup.before-import.json`;
 export const BACKUP = `${DATA}/geneoatlas-backup.json`;
 /** Where earlier versions put it, and files they wrote that are no longer made. */
 export const OLD_BACKUP = 'geneoatlas-backup.json';

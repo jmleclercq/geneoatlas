@@ -51,9 +51,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 #overview{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;padding:8px 14px;white-space:nowrap}
 #grip{display:none}
 .warn{border:1px solid #d97706!important}
-#folder{margin:auto;width:min(440px,calc(100vw - 24px));padding:20px;color:var(--ink);max-height:90dvh;overflow:auto}
-#folder::backdrop{background:#0b0f1899}
-#folder>p{margin-top:10px}#folder>.btn{margin-top:8px}
+#folder,#review{margin:auto;width:min(440px,calc(100vw - 24px));padding:20px;color:var(--ink);max-height:90dvh;overflow:auto}
+#folder::backdrop,#review::backdrop{background:#0b0f1899}
+#folder>p,#review>p{margin-top:10px}#folder>.btn{margin-top:8px}
+.doubt{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.doubt .btn{margin:8px 8px 0 0}
 .bar{display:block;height:6px;border-radius:3px;background:var(--accent);margin-top:3px}
 .btn{padding:9px 14px;border-radius:10px;background:var(--accent);color:#fff;display:inline-block;cursor:pointer;text-align:center;text-decoration:none}
 .btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}

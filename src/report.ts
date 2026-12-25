@@ -4,7 +4,7 @@
  */
 import { parseDate, typedDate } from './gedcom';
 import { townName } from './model';
-import type { Added, Edit } from './store';
+import type { Added, Edit, Review } from './store';
 import type { LifeEvent, Tree } from './types';
 
 export interface ReportInput {
@@ -12,7 +12,10 @@ export interface ReportInput {
   original: Tree;
   edits: Record<string, Edit>;
   added: Record<string, Added[]>;
-  photos: { file: string; place: string; caption: string; person?: string }[];
+  photos: { file: string; place: string; caption: string; person?: string; reported?: boolean }[];
+  /** The imported file the list refers to. */
+  source?: { name: string; date: string; done?: number; pending?: number };
+  review?: Review[];
   keyOf: (id: string) => string;
   t: (key: string, params?: Record<string, string | number>) => string;
   /** Writings of places, with the one the application uses. */
@@ -21,7 +24,20 @@ export interface ReportInput {
 
 const line = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-export function buildReport({ original, edits, added, photos, keyOf, t, places = new Map() }: ReportInput): string {
+/** One line saying what a doubt is about. */
+export function describeReview(r: Review, t: ReportInput['t']) {
+  const show = (v?: { place?: string; address?: string; year?: number; date?: string; sort?: number }) =>
+    [v?.date ? typedDate(parseDate(v.date).sort) : v?.sort ? typedDate(v.sort) : v?.year, v?.address, v?.place]
+      .filter(Boolean).join(', ');
+  return {
+    title: line(`${r.who} · ${t(`event.${r.event}`)}`),
+    reason: t(`review.${r.type}`),
+    mine: show(r.home ?? r.edit),
+    file: r.type === 'conflict' || r.type === 'home' ? show(r.before) || t('report.empty') : '',
+  };
+}
+
+export function buildReport({ original, edits, added, photos, keyOf, t, places = new Map(), source, review = [] }: ReportInput): string {
   const sections = new Map<string, string[]>();
   const add = (title: string, ...lines: string[]) => sections.set(title, [...(sections.get(title) ?? []), ...lines]);
   const nameOf = (id?: string) => original.people.get(id ?? '')?.name ?? '?';
@@ -42,7 +58,7 @@ export function buildReport({ original, edits, added, photos, keyOf, t, places =
     if (edit.address && edit.address !== event.address) lines.push(change(t('notes.address'), event.address, edit.address));
     const date = edit.date ? typedDate(parseDate(edit.date).sort) : '';
     if (date && date !== typedDate(event.sort)) lines.push(change(t('edit.date'), typedDate(event.sort), date));
-    if (edit.coords) lines.push(`  - ${t('report.position')}: ${edit.coords[1].toFixed(6)}, ${edit.coords[0].toFixed(6)}`);
+    if (edit.coords && !edit.carried) lines.push(`  - ${t('report.position')}: ${edit.coords[1].toFixed(6)}, ${edit.coords[0].toFixed(6)}`);
     return lines;
   };
 
@@ -63,13 +79,20 @@ export function buildReport({ original, edits, added, photos, keyOf, t, places =
         ...(a.coords ? [`  - ${t('report.position')}: ${a.coords[1].toFixed(6)}, ${a.coords[0].toFixed(6)}`] : []),
         ...(a.note ? [`  - ${t('report.note')}: ${line(a.note)}`] : []));
     }
-    for (const p of photos.filter((x) => x.person === key)) {
+    for (const p of photos.filter((x) => x.person === key && !x.reported)) {
       add(title, `- [ ] ${t('report.photo')} \`${p.file}\` — ${line([townName(p.place), p.caption].filter(Boolean).join(', '))}`);
     }
   }
   const known = new Set(owners.map((o) => o.key));
-  for (const p of photos.filter((x) => !x.person || !known.has(x.person))) {
+  for (const p of photos.filter((x) => !x.reported && (!x.person || !known.has(x.person)))) {
     add(t('report.otherPhotos'), `- [ ] \`${p.file}\` — ${line([p.place, p.caption].filter(Boolean).join(', '))}`);
+  }
+
+  for (const item of review) {
+    const { title, reason, mine, file } = describeReview(item, t);
+    add(t('review.section'), `- [ ] ${title} — ${reason}`,
+      ...(mine ? [`  - ${t('review.mine')}: **${line(mine)}**`] : []),
+      ...(file ? [`  - ${t('review.file')}: ${line(file)}`] : []));
   }
 
   // Writings of the file that mean the same town: worth unifying at the source.
@@ -78,7 +101,13 @@ export function buildReport({ original, edits, added, photos, keyOf, t, places =
     if (from !== to && written.has(from)) add(t('report.harmonise'), `- [ ] ${line(from)} → **${line(to)}**`);
   }
 
-  return [`# ${t('report.title')}`, '', t('report.intro'), '',
+  const about = source ? [
+    t('report.source', { name: line(source.name), date: source.date }),
+    ...(source.done !== undefined ? [t('report.tally', { done: source.done, pending: source.pending ?? 0, review: review.length })] : []),
+    '',
+  ] : [];
+
+  return [`# ${t('report.title')}`, '', t('report.intro'), '', ...about,
     ...(sections.size ? [...sections].flatMap(([title, lines]) => [`## ${title}`, '', ...lines, '']) : [t('report.none'), '']),
   ].join('\n');
 }

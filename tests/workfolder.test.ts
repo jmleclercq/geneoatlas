@@ -34,7 +34,8 @@ const call = (method: string, path: string, body = '', headers: Record<string, s
 
 describe('work folder', () => {
   it('only accepts its own file names', () => {
-    expect(['geneoatlas-notes.md', 'geneoatlas-README.txt', 'media/lyon-a1.jpg'].every(isAllowedFile)).toBe(true);
+    expect(['geneoatlas-notes.md', 'geneoatlas-README.txt', 'media/lyon-a1.jpg',
+      'geneoatlas-notes-previous.md', 'geneoatlas-data/geneoatlas-backup.before-import.json'].every(isAllowedFile)).toBe(true);
     expect(['../x', 'geneoatlas.ged', 'geneoatlas-backup.json', 'geneoatlas-data/../x', 'media/../x.jpg', '/etc/passwd', 'media/a/b.jpg', 'other.txt'].some(isAllowedFile)).toBe(false);
   });
 

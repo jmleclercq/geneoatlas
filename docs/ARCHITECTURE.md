@@ -22,6 +22,7 @@ There is no application server: the only server code is an optional helper for t
 | `src/store.ts` | Browser storage (IndexedDB) |
 | `src/backup.ts` | Backup file and restore |
 | `src/report.ts` | List of the user's changes, to enter in their software |
+| `src/reimport.ts` | Comparison with a newer file: people, events, carried over / to carry over / to check |
 | `src/export.ts` | Names and writing of the work folder files |
 | `src/folder.ts`, `server/workfolder.ts` | Work folder |
 | `src/i18n.ts`, `src/theme.ts` | Languages and themes, one JSON file each |

@@ -27,12 +27,13 @@ export async function importBackup(file: File): Promise<Settings> {
   const data = JSON.parse(await file.text());
   if (data.app !== 'geneoatlas' || !data.settings || !Array.isArray(data.photos)) throw new Error('bad backup');
   const photos = await Promise.all(
-    data.photos.map(async (p: { place: string; caption: string; uid?: string; person?: string; address?: string; data: string }) => {
+    data.photos.map(async (p: { place: string; caption: string; uid?: string; person?: string; address?: string; reported?: boolean; data: string }) => {
       if (!p.data.startsWith('data:image/')) throw new Error('bad photo');
       return {
         place: String(p.place), caption: String(p.caption ?? ''),
         uid: p.uid && String(p.uid), person: p.person && String(p.person),
         address: p.address && String(p.address),
+        reported: p.reported === true,
         blob: await (await fetch(p.data)).blob(),
       };
     }),

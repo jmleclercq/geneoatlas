@@ -1,5 +1,6 @@
 /** Everything the user adds stays in IndexedDB, on this device only. */
 import type { GeoEntry } from './geo';
+import type { EventType } from './types';
 
 export interface Photo {
   id?: number;
@@ -12,6 +13,8 @@ export interface Photo {
   person?: string;
   /** The address it shows: it then concerns whoever lived there. */
   address?: string;
+  /** A later file holds it: no longer listed as to be added. */
+  reported?: boolean;
 }
 
 /** A place the user accepted from a note. */
@@ -32,6 +35,24 @@ export interface Edit {
   coords?: [number, number];
   /** In GEDCOM form, such as 12 MAY 1965. */
   date?: string;
+  /** Only the position, kept for the map: the rest is in the file, nothing left to carry over. */
+  carried?: boolean;
+}
+
+/** A doubt after importing a newer file, waiting for the user's answer. */
+export interface Review {
+  id: string;
+  /** The file says something else; a home with another year; an event or a person not found. */
+  type: 'conflict' | 'home' | 'lostEvent' | 'lostPerson';
+  who: string;
+  event: EventType;
+  /** Where the user's version goes if they keep it. */
+  ref?: string;
+  owner?: string;
+  edit?: Edit;
+  home?: Added;
+  /** The event as the file (or the previous file) has it. */
+  before?: { place?: string; address?: string; year?: number; sort: number };
 }
 
 export interface Settings {
@@ -44,6 +65,11 @@ export interface Settings {
   added: Record<string, Added[]>;
   dismissed: string[];
   edits: Record<string, Edit>;
+  review?: Review[];
+  /** The imported file, and how much of the user's work it already held. */
+  source?: { name: string; date: string; done?: number; pending?: number };
+  /** The list of changes as it was before the last import. */
+  previousNotes?: string;
 }
 
 export const emptySettings = (): Settings => ({ geo: {}, addresses: {}, added: {}, dismissed: [], edits: {} });

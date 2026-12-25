@@ -56,6 +56,14 @@ Thèmes clair, sombre et parchemin ; thèmes personnels chargés depuis un fichi
 - On ne rattache pas une photo en choisissant un nom dans une liste : la photo d'une adresse concerne ceux qui y ont habité, celle ajoutée depuis un parcours concerne cette personne, les autres sont des photos de la ville. Sur un parcours avec une adresse, le seul bouton d'ajout est celui de cette adresse.
 - Tout est aussi conservé dans le navigateur. L'enregistrement et la reprise sont dans la fenêtre Dossier : sans dossier de travail, le travail s'enregistre dans un fichier et se reprend, y compris sur un autre appareil ; avec un dossier, l'enregistrement est automatique et seule la reprise est proposée.
 - Dossier de travail : la liste des modifications à reporter à la main dans le logiciel de généalogie (Markdown, une case par modification), et les photos ; les fichiers propres à l'application (sauvegardes) sont rangés à part dans `geneoatlas-data/`, avec un court mode d'emploi. La liste de notes et ce mode d'emploi sont écrits dans la langue de l'interface, et réécrits quand elle change. L'application n'écrit jamais de GEDCOM. Export ZIP partout ; dossier automatique en local (tout navigateur) ou avec Chrome et Edge.
+
+### Réimporter un fichier plus récent
+- Au premier import il n’y a rien à comparer : le nom et la date du fichier sont notés. Un fichier identique, la démonstration ou une autre généalogie (moins d’une personne sur cinq retrouvée) ne déclenchent aucune comparaison.
+- Sinon, les personnes sont retrouvées même renumérotées ou renommées, puis leurs événements, même si d’autres ont été insérés.
+- **Reporté** : ce que le fichier contient désormais quitte la liste (domicile, correction, photo dont le fichier cite le nom). La position exacte reste pour la carte.
+- **À reporter** : le reste est conservé, et reste dans le fichier de notes.
+- **À vérifier** : date ou adresse différente dans le fichier, domicile avec une autre année, événement ou personne introuvable. Rien n’est appliqué sans réponse ; ces points restent accessibles par le bouton Dossier et figurent dans les notes.
+- Avant la comparaison, le travail est copié dans `geneoatlas-data/geneoatlas-backup.before-import.json` et l’ancienne liste dans `geneoatlas-notes-previous.md`. Le fichier de notes indique son GEDCOM, sa date et le bilan.
 - Rien de deviné par l'application n'est écrit dans les fichiers exportés.
 
 ### Fichiers de toute qualité
