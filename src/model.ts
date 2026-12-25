@@ -1,7 +1,46 @@
+import { cleanPlace } from './geo';
 import type { LifeEvent, Person, Tree } from './types';
 
 /** First filled part of a place: some software leaves the leading ones empty (",,Rhône,France"). */
 export const townName = (place: string) => place.split(',').map((x) => x.trim()).find(Boolean) ?? place;
+
+/** The parts of a place that matter to tell two towns apart: no remark, hamlet, postcode or accent. */
+function placeParts(place: string) {
+  return cleanPlace(place).split(',')
+    .map((p) => p.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim())
+    .filter((p) => p && !/^[\d ]+$/.test(p))
+    .map((p) => (p === 'f' || p === 'fra' ? 'france' : p));
+}
+
+/**
+ * Files often write one town in several ways ("Town, County, France", "Town, 12345, County, Region, France").
+ * Returns, for each writing, the one to use: same town name, and nothing in one that contradicts the other.
+ * `rank` orders the candidates, lowest first.
+ */
+export function harmonisePlaces(places: string[], rank: (place: string) => number) {
+  const alias = new Map<string, string>();
+  const kept: { name: string; parts: string[] }[] = [];
+  const counts = new Map<string, number>();
+  for (const p of places) counts.set(p, (counts.get(p) ?? 0) + 1);
+  // A bare town name comes last, once all the places it could stand for are known.
+  const bare = (p: string) => Number(placeParts(p).length < 2);
+  // Then: no remark or hamlet in front, the accented spelling, no postcode, the most used.
+  const remark = (p: string) => Number(/^\s*[([]/.test(p));
+  const accents = (p: string) => p.normalize('NFD').match(/\p{M}/gu)?.length ?? 0;
+  const ordered = [...counts.keys()].sort((a, b) =>
+    bare(a) - bare(b) || rank(a) - rank(b) || remark(a) - remark(b) || accents(b) - accents(a) ||
+    Number(cleanPlace(a) !== a) - Number(cleanPlace(b) !== b) ||
+    counts.get(b)! - counts.get(a)! || a.localeCompare(b));
+  const within = (a: string[], b: string[]) => a.every((x) => b.includes(x));
+  for (const name of ordered) {
+    const parts = placeParts(name);
+    const same = kept.filter((k) => k.parts[0] === parts[0] && (within(k.parts, parts) || within(parts, k.parts)));
+    // A bare town name that could be two different places is left alone.
+    if (parts.length && same.length === 1) alias.set(name, same[0].name);
+    else { kept.push({ name, parts }); alias.set(name, name); }
+  }
+  return alias;
+}
 
 export const yearOf = (p: Person, ...types: LifeEvent['type'][]) =>
   p.events.find((e) => types.includes(e.type) && e.year !== undefined)?.year;

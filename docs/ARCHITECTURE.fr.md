@@ -40,7 +40,8 @@ logiciel peut dupliquer ou abîmer des données en important un fichier réécri
 `media/`, un court mode d'emploi et `geneoatlas-data/` (sauvegarde, copies du jour) ; les fichiers laissés par les
 versions précédentes y sont déplacés.
 
-Quand un événement a une adresse mais pas de lieu, la commune est tirée de l'adresse.
+Après les corrections, les écritures d'une même commune reçoivent un seul nom (`harmonisePlaces`) : même nom de
+commune, et rien dans l'une qui contredise l'autre. Quand un événement a une adresse mais pas de lieu, la commune est tirée de l'adresse.
 
 ## Règles du trajet
 

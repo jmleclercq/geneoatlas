@@ -11,7 +11,7 @@ import { viewId, aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, 
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
-import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName } from './model';
+import { ancestors, byPlace, defaultRoot, isLiving, journey, originOf, yearOf, townName, harmonisePlaces } from './model';
 import { allPhotos, deletePhoto, emptySettings, loadFolder, loadSettings, putPhoto, saveFolder, saveSettings, shrink, type Photo, type Settings } from './store';
 import { addTheme, applyTheme, currentTheme, initTheme, themes } from './theme';
 import type { Family, LifeEvent, Person, Tree } from './types';
@@ -44,6 +44,10 @@ let shown = '';
 let editing: string | undefined;
 /** Person whose right panel has been opened automatically. */
 let panelFor = '';
+/** Each writing of a place in the file or the additions, and the one the application uses. */
+let placeAlias = new Map<string, string>();
+/** Groups of the place list that are unfolded. */
+const openGroups = new Set(['pending', 'doubtful']);
 /** Address form waiting for a click on the map. */
 let pointing: ((at: LonLat) => void) | undefined;
 /** Exact position of the selected step, to look for pictures around the house. */
@@ -112,6 +116,20 @@ const keyOf = (p: Person) => `${p.id}|${p.name}`;
 const familyKey = (f: Family) => `${f.id}|${f.husband ?? ''}|${f.wife ?? ''}`;
 
 /** Reads the file again, then applies the user's corrections and additions. */
+/** Gives every writing of a town the same name. The file itself is left as it is. */
+function harmonise() {
+  const events = allEvents().filter((e) => e.place);
+  const rank = (place: string) => ({ manual: 0, ok: 1 } as Record<string, number>)[settings.geo[place]?.status ?? ''] ?? 2;
+  placeAlias = harmonisePlaces(events.map((e) => e.place!), rank);
+  for (const e of events) {
+    const name = placeAlias.get(e.place!)!;
+    // A hamlet written before the town would be lost: keep it as the address.
+    const hamlet = /^\s*\[([^\]]+)\]\s*-/.exec(e.place!)?.[1];
+    if (hamlet && name !== e.place) e.address ??= hamlet;
+    e.place = name;
+  }
+}
+
 function rebuild() {
   const parsed = parseGedcom(settings.gedcom!);
   tree = parsed;
@@ -141,6 +159,7 @@ function rebuild() {
       });
     });
   }
+  harmonise();
 }
 
 function changed() {
@@ -233,7 +252,13 @@ function editForm(person: Person, e: LifeEvent) {
   } }, t('edit.reset'))] : [];
   const initial = { place: e.place, address: e.address, coords: e.precise ? e.coords : undefined, date: typedDate(e.sort) };
   return homeForm(initial, false, ({ place, address, coords, date }) => {
-    settings.edits[ref] = { place: place || undefined, address, coords, date: date ?? settings.edits[ref]?.date };
+    const previous = settings.edits[ref];
+    // What is shown may be a harmonised name: only record what the user actually changed.
+    settings.edits[ref] = {
+      place: place && place !== e.place ? place : previous?.place,
+      address: address !== e.address ? address : previous?.address,
+      coords, date: date ?? previous?.date,
+    };
     changed();
   }, reset);
 }
@@ -270,6 +295,7 @@ async function workFiles(): Promise<WorkFile[]> {
     original: parseGedcom(settings.gedcom!),
     edits: settings.edits, added: settings.added, t,
     keyOf: (id) => keys.get(id)!,
+    places: placeAlias,
     photos: named,
   });
   return [
@@ -872,30 +898,41 @@ function townsView(fit: boolean) {
 }
 
 function placesView(fit: boolean) {
-  const order: Record<string, number> = { notfound: 0, uncertain: 1, pending: 2, manual: 3, ok: 4 };
   const rows = [...placeCoords()].map(([place, at]) => {
     const entry = settings.geo[place];
     const status = entry?.status === 'manual' ? 'manual' : entry?.status ?? (at ? 'ok' : 'pending');
     return { place, at, entry, status };
-  }).sort((a, b) => order[a.status] - order[b.status] || a.place.localeCompare(b.place));
+  }).sort((a, b) => a.place.localeCompare(b.place));
 
   const set = (place: string, value: Settings['geo'][string]) => { settings.geo[place] = value; save(); renderSide(); };
-  const doubtful = rows.some((r) => r.status === 'uncertain' || r.status === 'notfound');
-  side.append(h('h2', {}, t('places.title')),
-    doubtful ? h('button', { class: 'btn alt wide', onclick: () => locatePlaces(true) }, t('places.retry')) : '',
-    ...rows.map(({ place, at, entry, status }) =>
-    h('div', { class: 'place-row' },
-      h('button', { class: 'row', onclick: () => { if (at) map?.flyTo(at); showPlace(place); } },
-        h('span', {}, place, h('br'),
-          h('span', { class: `muted status-${status}` }, t(`places.${status}`), entry?.label && status === 'uncertain' ? ` → ${entry.label}` : ''))),
-      status !== 'ok' && h('div', { class: 'actions' },
-        h('button', { class: 'btn alt', onclick: () => { picking = place; renderSide(false); } }, t('places.pick')),
-        h('button', { class: 'btn alt', onclick: async () => {
-          const query = prompt(t('places.searchPrompt', { place }), place);
-          if (!query) return;
-          try { set(place, await geocode(query, lang)); } catch { alert(t('geo.error')); }
-        } }, t('places.search')),
-        status === 'uncertain' && h('button', { class: 'btn alt', onclick: () => set(place, { ...entry!, status: 'ok' }) }, t('places.confirm'))))));
+  const line = ({ place, at, entry, status }: (typeof rows)[number]) => h('div', { class: 'place-row' },
+    h('button', { class: 'row', onclick: () => { if (at) map?.flyTo(at); showPlace(place); } },
+      h('span', {}, place, h('br'),
+        h('span', { class: `muted status-${status}` }, t(`places.${status}`), entry?.label && status === 'uncertain' ? ` → ${entry.label}` : ''))),
+    status !== 'ok' && h('div', { class: 'actions' },
+      h('button', { class: 'btn alt', onclick: () => { picking = place; renderSide(false); } }, t('places.pick')),
+      h('button', { class: 'btn alt', onclick: async () => {
+        const query = prompt(t('places.searchPrompt', { place }), place);
+        if (!query) return;
+        try { set(place, await geocode(query, lang)); } catch { alert(t('geo.error')); }
+      } }, t(status === 'pending' ? 'places.find' : 'places.search')),
+      status === 'uncertain' && h('button', { class: 'btn alt', onclick: () => set(place, { ...entry!, status: 'ok' }) }, t('places.confirm'))));
+
+  const groups = [
+    { id: 'pending', statuses: ['pending'] },
+    { id: 'doubtful', statuses: ['notfound', 'uncertain'] },
+    { id: 'located', statuses: ['manual', 'ok'] },
+  ];
+  side.append(h('h2', {}, t('places.title')), ...groups.map(({ id, statuses }) => {
+    const members = rows.filter((r) => statuses.includes(r.status));
+    if (!members.length) return '';
+    const group = h('details', { class: 'block-details', open: openGroups.has(id) },
+      h('summary', {}, `${t(`places.group.${id}`)} (${members.length})`),
+      id === 'doubtful' ? h('button', { class: 'btn alt wide', onclick: () => locatePlaces(true) }, t('places.retry')) : '',
+      ...members.map(line));
+    group.addEventListener('toggle', () => { if (group.open) openGroups.add(id); else openGroups.delete(id); });
+    return group;
+  }).filter((x): x is HTMLDetailsElement => x !== ''));
 
   map?.setLines([]);
   map?.setPins(rows.flatMap((r) => (r.at ? [placePin(r.place, r.at, pin('•'))] : [])));
@@ -1065,7 +1102,7 @@ function renderPlace() {
     }
   };
 
-  const figures = photos.filter((p) => p.place === place && (!person || !p.person || p.person === keyOf(person))).map((p) => {
+  const figures = photos.filter((p) => (placeAlias.get(p.place) ?? p.place) === place && (!person || !p.person || p.person === keyOf(person))).map((p) => {
     const caption = h('input', {
       type: 'text', value: p.caption, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
       onchange: async () => { p.caption = caption.value; await updatePhoto(p); },

@@ -1,5 +1,5 @@
 import { buildReport } from '../src/report';
-import { townName } from '../src/model';
+import { harmonisePlaces, townName } from '../src/model';
 import { namedFirst } from '../src/geo';
 import { toGedcomDate, typedDate } from '../src/gedcom';
 import { bearing, localityOf, matchAddress, showsFront } from '../src/around';
@@ -222,5 +222,31 @@ describe('files of any quality', () => {
     expect(text).toContain('**Lyon**');
     expect(text).toContain('`media/a.jpg`');
     expect(buildReport({ ...input, added: {}, edits: {}, photos: [] })).toContain('report.none');
+  });
+});
+
+describe('several writings of one town', () => {
+  const places = [
+    'Vienne, Isère, France', 'Vienne, Isère, France', 'Vienne, 38200, Isere, Auvergne, FRANCE',
+    '(or 1841), Vienne, 38200, Isère, France', '[Estressin] - Vienne, Isère, France', 'Vienne',
+    'Vienne, Autriche', 'Lyon, Rhône, France',
+  ];
+  const alias = harmonisePlaces(places, () => 0);
+
+  it('uses one name for the same town', () => {
+    for (const p of places.slice(0, 5)) expect(alias.get(p), p).toBe('Vienne, Isère, France');
+    expect(alias.get('Lyon, Rhône, France')).toBe('Lyon, Rhône, France');
+  });
+
+  it('does not merge places that contradict each other or are ambiguous', () => {
+    expect(alias.get('Vienne, Autriche')).toBe('Vienne, Autriche');
+    expect(alias.get('Vienne')).toBe('Vienne');
+  });
+});
+
+describe('the writing that is kept', () => {
+  it('keeps the accented spelling', () => {
+    const alias = harmonisePlaces(['Sete, France', 'Sete, France', 'Sète, 34200, France', '(port), Sète, France'], () => 0);
+    expect(alias.get('Sete, France')).toBe('Sète, 34200, France');
   });
 });

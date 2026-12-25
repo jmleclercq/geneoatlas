@@ -15,11 +15,13 @@ export interface ReportInput {
   photos: { file: string; place: string; caption: string; person?: string }[];
   keyOf: (id: string) => string;
   t: (key: string, params?: Record<string, string | number>) => string;
+  /** Writings of places, with the one the application uses. */
+  places?: Map<string, string>;
 }
 
 const line = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-export function buildReport({ original, edits, added, photos, keyOf, t }: ReportInput): string {
+export function buildReport({ original, edits, added, photos, keyOf, t, places = new Map() }: ReportInput): string {
   const sections = new Map<string, string[]>();
   const add = (title: string, ...lines: string[]) => sections.set(title, [...(sections.get(title) ?? []), ...lines]);
   const nameOf = (id?: string) => original.people.get(id ?? '')?.name ?? '?';
@@ -68,6 +70,12 @@ export function buildReport({ original, edits, added, photos, keyOf, t }: Report
   const known = new Set(owners.map((o) => o.key));
   for (const p of photos.filter((x) => !x.person || !known.has(x.person))) {
     add(t('report.otherPhotos'), `- [ ] \`${p.file}\` — ${line([p.place, p.caption].filter(Boolean).join(', '))}`);
+  }
+
+  // Writings of the file that mean the same town: worth unifying at the source.
+  const written = new Set([...original.people.values(), ...original.families.values()].flatMap((x) => x.events).map((e) => e.place));
+  for (const [from, to] of [...places].sort((a, b) => a[1].localeCompare(b[1]))) {
+    if (from !== to && written.has(from)) add(t('report.harmonise'), `- [ ] ${line(from)} → **${line(to)}**`);
   }
 
   return [`# ${t('report.title')}`, '', t('report.intro'), '',

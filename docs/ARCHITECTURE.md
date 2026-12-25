@@ -39,7 +39,8 @@ The work folder gets these as a list (`geneoatlas-notes.md`). No GEDCOM file is 
 duplicate or damage data when importing a rewritten one. The folder holds that list, `media/`, a short explanation
 and `geneoatlas-data/` (backup, daily copies); files left by earlier versions are moved there.
 
-When an event has an address but no place, the town is taken from the address.
+After the corrections, writings of the same town are given one name (`harmonisePlaces`): same town name, and no
+part of one contradicting the other. When an event has an address but no place, the town is taken from the address.
 
 ## Rules of the route
 

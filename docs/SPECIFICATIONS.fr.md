@@ -18,7 +18,7 @@ Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les pho
 
 ### Import
 - Glisser-déposer ou choix du fichier.
-- Localisation des lieux à la demande, rapport des lieux douteux ou introuvables, correction à la main sur la carte. Les coordonnées du fichier sont utilisées quand elles existent.
+- Localisation des lieux à la demande, rapport des lieux douteux ou introuvables, correction à la main sur la carte. Les coordonnées du fichier sont utilisées quand elles existent. Les différentes écritures d'une même commune sont regroupées sous un seul nom (le fichier n'est pas modifié) et listées dans les notes pour les harmoniser à la source. La liste des lieux est rangée en trois groupes repliables : à situer, à vérifier, situés.
 - Les domiciles et lieux de naissance écrits dans les notes sont proposés, à valider.
 
 ### Parcours de vie
