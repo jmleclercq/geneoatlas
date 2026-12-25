@@ -73,7 +73,7 @@ export class MapView {
 
   /** `street` zooms close enough to see the house of a known address. */
   flyTo(at: LonLat, street = false) {
-    this.map.flyTo({ center: at, zoom: street ? 16 : Math.max(this.map.getZoom(), 7) });
+    this.map.flyTo({ center: at, zoom: street ? 16 : Math.max(this.map.getZoom(), 11) });
   }
 
   stop() {

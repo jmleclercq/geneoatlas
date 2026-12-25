@@ -624,6 +624,7 @@ const pin = (label: string | number, colour?: string) =>
 
 const placePin = (place: string, at: LonLat, el: HTMLElement): Pin => {
   el.title = place;
+  el.classList.toggle('here', place === openPlace);
   el.addEventListener('click', (e) => { e.stopPropagation(); showPlace(place); });
   return { at, el };
 };
@@ -1081,6 +1082,10 @@ function renderPlace() {
   queueMicrotask(() => { placePanel.scrollTop = scroll; });
   placePanel.hidden = !openPlace || !tree;
   placePanel.replaceChildren();
+  // Among identical dots, the place on screen stands out and shows its name.
+  for (const el of document.querySelectorAll<HTMLElement>('.maplibregl-marker[title]')) {
+    el.classList.toggle('here', el.title === openPlace);
+  }
   if (!openPlace || !tree) return;
   const place = openPlace;
   const hide = hidden();

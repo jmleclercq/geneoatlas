@@ -63,6 +63,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .photos figure input{margin-top:4px;font-size:12px;padding:4px 6px}
 .del{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:8px;padding:0 7px}
 .pin{min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid #fff;display:grid;place-items:center;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0005}
+.maplibregl-marker.here{z-index:5}
+.pin.here,.bubble.here{background:#f97316;box-shadow:0 0 0 7px #f9731655,0 2px 8px #0005}
+.here[title]::after{content:attr(title);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;padding:4px 9px;border-radius:8px;background:var(--card);color:var(--ink);border:2px solid #f97316;font-size:12px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none}
 .bubble{border-radius:50%;background:#4f46e5bb;border:2px solid #fff;color:#fff;display:grid;place-items:center;font-weight:700;cursor:pointer}
 .mover{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px #0008)}
 .mover div div{animation:step .35s ease-in-out infinite alternate}
