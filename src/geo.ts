@@ -16,18 +16,37 @@ export interface Feature {
   properties: { name?: string; county?: string; state?: string; country?: string; osm_key?: string };
 }
 
+/** "Old name (Current name)" is two names for one town: either may be the one maps know. */
+function namesOf(town: string) {
+  const both = /^(.+?)\s*\((.+)\)$/.exec(town);
+  return both ? [town, both[2], both[1]] : [town];
+}
+
+/** Old French spellings of Flemish towns: Wevelghem is Wevelgem, Langemarck is Langemark. */
+const flemish = (town: string) => town.replace(/^C(?=[aou])/, 'K').replace(/ck/g, 'k').replace(/gh(?=e)/g, 'g');
+
+function townsOf(place: string) {
+  const [town, ...rest] = place.split(',').map((part) => part.trim());
+  const names = namesOf(town);
+  return /^(belgique|belgium|b[ée]lgica|belgi[ëe])$/i.test(rest.at(-1) ?? '')
+    ? [...new Set([...names, ...names.map(flemish)])]
+    : names;
+}
+
 /** Prefers towns of the right name, then the one in the right county or region. */
 export function pickResult(place: string, features: Feature[]): GeoEntry {
-  const [town, ...rest] = place.split(',').map(plain);
+  const rest = place.split(',').slice(1).map(plain);
+  const towns = townsOf(place).map(plain);
   const isArea = (f: Feature) => f.properties.osm_key === 'place' || f.properties.osm_key === 'boundary';
   const sameName = (f: Feature) => {
     const name = plain(f.properties.name ?? '');
-    return name === town || name === `${town} arrondissement`;
+    return towns.some((town) => name === town || name === `${town} arrondissement`);
   };
   const inRegion = (f: Feature) =>
     [f.properties.county, f.properties.state, f.properties.country].filter((x) => x && rest.includes(plain(x))).length;
   const score = (f: Feature) => (sameName(f) ? 100 : 0) + (isArea(f) ? 10 : 0) + inRegion(f);
-  const best = [...features].sort((a, b) => score(b) - score(a))[0];
+  // A cemetery, a street or a pub that merely mentions the town is not the town.
+  const best = features.filter((f) => isArea(f) || sameName(f)).sort((a, b) => score(b) - score(a))[0];
   if (!best) return { status: 'notfound' };
   const { name, county, state, country } = best.properties;
   return {
@@ -79,10 +98,15 @@ const ign: Service = {
   },
 };
 
-/** "Village, Province, Region, Country" often fails where "Village, Country" succeeds. */
+/**
+ * The writings to try, in order. "Village, Province, Region, Country" often fails where
+ * "Village, Country" succeeds, and a town may be known under another of its names.
+ */
 export function queriesFor(query: string): string[] {
   const parts = query.split(', ');
-  return parts.length > 2 ? [query, `${parts[0]}, ${parts.at(-1)}`] : [query];
+  const short = (town: string) => (parts.length > 1 ? `${town}, ${parts.at(-1)}` : town);
+  const others = townsOf(query).slice(1).map(short);
+  return [...new Set([query, ...(parts.length > 2 ? [short(parts[0])] : []), ...others])];
 }
 
 const nominatim: Service = {
@@ -125,7 +149,6 @@ export async function geocode(place: string, lang = 'en'): Promise<GeoEntry> {
         service.failures = 0;
         if (result.status === 'ok') return result;
         if (!doubtful || doubtful.status === 'notfound') doubtful = result;
-        if (result.status !== 'notfound') break;
       }
     } catch (error) {
       service.failures++;

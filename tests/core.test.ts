@@ -81,6 +81,19 @@ describe('geo', () => {
     expect(queriesFor('Nantes, France')).toEqual(['Nantes, France']);
   });
 
+  it('tries the other names of a town', () => {
+    expect(queriesFor('Wevelghem, Flandre-Occidentale, Belgique')).toContain('Wevelgem, Belgique');
+    expect(queriesFor('Langemarck, Belgique')).toContain('Langemark, Belgique');
+    expect(queriesFor('Ville-Ancienne (Vila Nova), Province, Espagne')).toContain('Vila Nova, Espagne');
+    const village = { geometry: { coordinates: nantes }, properties: { name: 'vila Nova', osm_key: 'boundary' } };
+    expect(pickResult('Ville-Ancienne (Vila Nova), Espagne', [village]).status).toBe('ok');
+  });
+
+  it('never takes a cemetery or a street for the town it mentions', () => {
+    const cemetery = { geometry: { coordinates: nantes }, properties: { name: 'Wevelghem Military Cemetery', osm_key: 'landuse' } };
+    expect(pickResult('Wevelghem, Belgique', [cemetery]).status).toBe('notfound');
+  });
+
   it('flags a geocoding result with a different name', () => {
     const feature = (name: string) => ({ geometry: { coordinates: nantes }, properties: { name, osm_key: 'place' } });
     expect(pickResult('Nantes, France', [feature('Nantes')]).status).toBe('ok');

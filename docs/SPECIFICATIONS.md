@@ -17,7 +17,7 @@ Installable web application (PWA), no server, no account; the GEDCOM file and ph
 
 ### Import
 - Drag and drop or file choice.
-- Places are located on request, with a report of doubtful or missing ones and manual correction on the map. Coordinates found in the file are used. Several writings of one town are grouped under one name (the file is not changed) and listed in the notes to unify them at the source. The list of places is folded into three groups: to be located, to be checked, located.
+- Places are located on request, with a report of doubtful or missing ones and manual correction on the map. Coordinates found in the file are used. A town is only ever matched with a town or a hamlet, never with a street or a building bearing its name; the other names of a town are tried too (the one in brackets, the old French spellings of Flemish towns). Several writings of one town are grouped under one name (the file is not changed) and listed in the notes to unify them at the source. The list of places is folded into three groups: to be located, to be checked, located.
 - Residences and birth places written in the notes are suggested, for the user to confirm.
 
 ### Life journey
