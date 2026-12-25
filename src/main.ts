@@ -455,8 +455,6 @@ function renderFolder() {
     return;
   }
   const waiting = settings.review?.length;
-  const mine = photos.filter((p) => !p.demo);
-  const listed = mine.filter((p) => !p.reported).length;
   const parts: (Node | string)[] = [
     close,
     h('h2', {}, `📁 ${t('folder.title')}`),
@@ -488,8 +486,6 @@ function renderFolder() {
       ? h('button', { class: 'btn alt wide', onclick: saveToFile }, t('folder.save')) : '',
     fileButton(t('folder.resume'), '.json', (f) => { folderDialog.close(); restore(f); }, 'btn alt wide'),
     tree ? h('button', { class: 'btn alt wide', onclick: exportZip }, t('menu.export')) : '',
-    listed ? h('button', { class: 'btn alt wide', onclick: () => carryPhotos() }, t('photos.done', { n: listed })) : '',
-    !listed && mine.length ? h('button', { class: 'btn alt wide', onclick: () => carryPhotos(false) }, t('photos.back')) : '',
     // What leaving the folder does is said on the button itself, when pointed at.
     target ? h('button', { class: 'btn alt wide', title: t('storage.leaveHint'), onclick: useBrowserOnly }, `💾 ${t('storage.leave')}`) : '');
   folderDialog.replaceChildren(...parts);
@@ -661,14 +657,13 @@ function answer(item: Review, keep: boolean) {
 }
 
 /** All at once: the software now has the pictures, the notes stop listing them. */
-async function carryPhotos(reported = true) {
-  for (const photo of await allPhotos()) if (!!photo.reported !== reported) await putPhoto({ ...photo, reported });
+async function carryPhotos() {
+  for (const photo of await allPhotos()) if (!photo.reported) await putPhoto({ ...photo, reported: true });
   askPhotos = 0;
   await reloadPhotos();
   syncSoon();
   renderPlace();
   renderReview();
-  renderFolder();
 }
 
 function renderReview() {
@@ -683,7 +678,7 @@ function renderReview() {
     askPhotos ? h('div', { class: 'doubt' },
       h('strong', {}, t('photos.question', { n: askPhotos })),
       h('p', { class: 'muted small' }, t('photos.hint')),
-      h('button', { class: 'btn alt', onclick: () => carryPhotos() }, t('photos.all')),
+      h('button', { class: 'btn alt', onclick: carryPhotos }, t('photos.all')),
       h('button', { class: 'btn alt', onclick: () => { askPhotos = 0; renderReview(); } }, t('photos.keep'))) : '',
     ...items.map((item) => {
       const { title, reason, mine, file } = describeReview(item, t);
