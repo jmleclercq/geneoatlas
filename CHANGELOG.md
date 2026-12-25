@@ -4,6 +4,7 @@
 
 - Importing a newer file compares it with your work: what it now holds leaves the list, the rest stays, doubts are shown.
 - A correction no longer moves to another event when the new file has more events.
+- The version number is shown on the welcome screen and in the menu.
 
 ## 1.0.1 — 2026-12-25
 

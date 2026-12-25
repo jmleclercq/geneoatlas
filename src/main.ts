@@ -1,5 +1,6 @@
 import { sheetHandle } from './sheet';
 import './style.css';
+import { version } from '../package.json';
 import { zipSync } from 'fflate';
 import { buildBackup, download, importBackup } from './backup';
 import { BACKUP, BEFORE_IMPORT, DATA, slug, type WorkFile } from './export';
@@ -1550,9 +1551,16 @@ function renderHeader() {
           h('label', { class: 'field' }, t('label.theme'),
             select(Object.keys(themes).map((n) => [n, ['Light', 'Dark', 'Parchment'].includes(n) ? t(`theme.${n}`) : n]), currentTheme(), (v) => { applyTheme(v); renderSide(false); }, t('label.theme'))),
           fileButton(t('menu.open'), '.ged', openFile),
-          ...jsonButtons()))),
+          ...jsonButtons(),
+          versionLink()))),
   );
 }
+
+/** Says which version is running, and what it brought. */
+const versionLink = () => h('a', {
+  class: 'version muted small', target: '_blank', rel: 'noopener noreferrer',
+  href: `https://github.com/jmleclercq/geneoatlas/releases/tag/v${version}`,
+}, `GeneoAtlas ${version}`);
 
 /** An open menu closes like any menu: a click elsewhere, or the Escape key. */
 function closeMenu(target?: EventTarget | null) {
@@ -1596,7 +1604,8 @@ function renderWelcome() {
     h('p', { class: 'muted small again' }, t('welcome.again')),
     h('p', {}, fileButton(t('folder.resume'), '.json', (f) => restore(f)), ' ',
       server || picker ? h('button', { class: 'btn alt', onclick: openFolder }, `📁 ${t('welcome.folder')}`) : ''),
-    message ? h('p', { class: 'notice' }, message) : ''));
+    message ? h('p', { class: 'notice' }, message) : '',
+    versionLink()));
 }
 
 function render() {

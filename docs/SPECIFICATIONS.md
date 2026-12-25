@@ -13,6 +13,8 @@ Explore a family tree on a map, from a GEDCOM file supplied by the user.
 ## Technical form
 Installable web application (PWA), no server, no account; the GEDCOM file and photos stay on the device. Details: [ARCHITECTURE.md](ARCHITECTURE.md). The public demo is published to GitHub Pages on each update, once the repository is public; `?demo` opens it directly.
 
+The version number, linked to its release notes, is shown on the welcome screen and at the bottom of the menu.
+
 ### Demonstration
 - An invented family of 29 people, drawn portraits (never photographs of real people presented as ancestors), real Paris addresses with photographs by Eugène Atget (public domain, credited).
 - The pictures of the demonstration are read from the site: they are never written into the user's data.

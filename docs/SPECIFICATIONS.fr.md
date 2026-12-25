@@ -14,6 +14,8 @@ Explorer une généalogie sur une carte, à partir d'un fichier GEDCOM importé 
 
 Application web installable (PWA), sans serveur ni compte ; le GEDCOM et les photos restent sur l'appareil. Détails : [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md). La démonstration publique est publiée sur GitHub Pages à chaque mise à jour, dès que le dépôt est public ; `?demo` l’ouvre directement.
 
+Le numéro de version, lié aux notes de la version, est affiché sur l’écran d’accueil et au bas du menu.
+
 ### Démonstration
 - Une famille inventée de 29 personnes, des portraits dessinés (jamais des photos de personnes réelles présentées comme des ancêtres), des adresses réelles à Paris avec des photos d’Eugène Atget (domaine public, créditées).
 - Les images de la démonstration sont lues depuis le site : elles ne sont jamais écrites dans les données de l’utilisateur.
