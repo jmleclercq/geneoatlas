@@ -1171,7 +1171,8 @@ function renderPlace() {
   const figures = concerned.map(({ p, home }) => {
     const caption = h('input', {
       type: 'text', value: p.caption, placeholder: t('place.caption'), 'aria-label': t('place.caption'),
-      onchange: async () => { p.caption = caption.value; await updatePhoto(p); },
+      // An older picture is tied to its address by its caption: record the address before it changes.
+      onchange: async () => { p.address ??= home?.address; p.caption = caption.value; await updatePhoto(p); },
     });
     const owner = mentions.find((m) => keyOf(m.person) === p.person)?.person;
     const who = h('p', { class: 'muted small' }, home
