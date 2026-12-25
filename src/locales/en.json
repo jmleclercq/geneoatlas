@@ -141,5 +141,8 @@
   "report.empty": "(empty)",
   "address.others": "Show the {n} other addresses",
   "living.all": "Everyone in this file is presumed living (no death, not enough dates): they are all hidden.",
-  "living.show": "Show them"
+  "living.show": "Show them",
+  "view.save": "Save this picture",
+  "view.saved": "Saved in the folder",
+  "view.savedBrowser": "Saved in the browser (no folder connected)"
 }

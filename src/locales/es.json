@@ -141,5 +141,8 @@
   "report.empty": "(vacío)",
   "address.others": "Ver las otras {n} direcciones",
   "living.all": "Se presume que todas las personas de este archivo viven (sin defunción ni fechas suficientes): están ocultas.",
-  "living.show": "Mostrarlas"
+  "living.show": "Mostrarlas",
+  "view.save": "Guardar la imagen",
+  "view.saved": "Guardada en la carpeta",
+  "view.savedBrowser": "Guardada en el navegador (ninguna carpeta conectada)"
 }

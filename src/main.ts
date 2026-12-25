@@ -7,7 +7,7 @@ import { fileButton, h } from './dom';
 import { decode, parseGedcom, parseDate, toGedcomDate, typedDate } from './gedcom';
 import { arc, GEOCODER_HOSTS, geocode, searchAddress, type LonLat } from './geo';
 import { buildReport } from './report';
-import { aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, words } from './around';
+import { viewId, aerialUrl, frontPhoto, localityOf, locateAddress, streetWords, words } from './around';
 import { addLocale, lang, locales, preferredLang, setLang, t } from './i18n';
 import { MapView, type Line, type Pin } from './map';
 import { suggestPlaces, type Suggestion } from './notes';
@@ -915,10 +915,10 @@ function showPlace(place: string) {
 }
 
 /** Images of one address; anything that cannot be tied to it is left out. */
-function addressPictures(address: string, place: string, exact?: LonLat) {
-  const key = `${address}|${place}|${exact ?? ''}|${lang}`;
+function addressPictures(address: string, place: string, exact?: LonLat, owner?: string) {
+  const key = `${address}|${place}|${exact ?? ''}|${owner ?? ''}|${lang}`;
   const known = addressBlocks.get(key);
-  if (known) return known;
+  if (known) { markSaved(known); return known; }
   const block = h('div', {}, h('p', { class: 'muted' }, '…'));
   addressBlocks.set(key, block);
 
@@ -927,6 +927,16 @@ function addressPictures(address: string, place: string, exact?: LonLat) {
     const img = h('img', { src, alt: caption, referrerpolicy: 'no-referrer', onerror: () => box.remove() });
     box.append(h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, img), h('figcaption', { class: 'muted small' }, caption));
     return box;
+  };
+
+  /** The main view of an address can be kept: it becomes one of the user's photos. */
+  const keepable = (src: string, href: string, caption: string, aerial = false) => {
+    const box = figure(src, href, caption, aerial ? 'aerial' : '');
+    box.append(h('button', { class: 'btn alt wide keep', 'data-view': viewId(src), onclick: (click: Event) => {
+      (click.currentTarget as HTMLButtonElement).disabled = true;
+      keepView(src, aerial, { place, caption: `${address} · ${caption}`, uid: viewId(src), person: owner });
+    } }));
+    return h('div', { class: 'main-view' }, box);
   };
 
   const load = async () => {
@@ -943,22 +953,67 @@ function addressPictures(address: string, place: string, exact?: LonLat) {
       // Without the house number there is no front to choose.
       const front = found.level === 'house' ? await frontPhoto(at).catch(() => undefined) : undefined;
       if (front) {
-        out.push(h('div', { class: 'main-view' }, figure(front.thumb, front.page,
-          `${t('address.street')} ${front.year} · ${front.metres} m · © ${front.credit}`)));
+        out.push(keepable(front.thumb, front.page, `${t('address.street')} ${front.year} · ${front.metres} m · © ${front.credit}`));
       } else if (/france/i.test(place)) {
-        out.push(h('div', { class: 'main-view' }, figure(aerialUrl(at), map, t('address.aerial'), 'aerial')));
+        out.push(keepable(aerialUrl(at), map, t('address.aerial'), true));
       } else {
         out.push(h('p', { class: 'muted small' }, t('address.noStreet')));
       }
     }
     if (named.length) out.push(h('div', { class: 'photos' }, named.map((x) => figure(x.thumb, x.page, x.title))));
     block.replaceChildren(...out);
+    markSaved(block);
   };
   load().catch(() => {
     addressBlocks.delete(key);
     block.replaceChildren(h('p', { class: 'muted small' }, t('address.failed')));
   });
   return block;
+}
+
+/** Greys out the views already kept, and says where they are. */
+function markSaved(root: HTMLElement) {
+  const inFolder = !!target && folderState === 'ready' && !settings.demo;
+  for (const button of root.querySelectorAll<HTMLButtonElement>('button.keep')) {
+    const saved = photos.some((p) => p.uid === button.dataset.view);
+    button.disabled = saved;
+    button.textContent = saved
+      ? `✓ ${t(inFolder ? 'view.saved' : 'view.savedBrowser')}`
+      : `💾 ${t('view.save')}`;
+  }
+}
+
+/** Saves a view among the photos, hence into the work folder. */
+async function keepView(src: string, aerial: boolean, photo: { place: string; caption: string; uid: string; person?: string }) {
+  try {
+    const res = await fetch(src, { cache: 'reload', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    let blob = await res.blob();
+    if (aerial) blob = await ringed(blob);
+    keepStorage();
+    await putPhoto({ ...photo, blob });
+    await reloadPhotos();
+    syncSoon();
+  } catch {
+    alert(t('error.photo'));
+  }
+  renderPlace();
+}
+
+/** Draws on an aerial view the ring that shows the house on screen. */
+async function ringed(picture: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(picture);
+  const canvas = h('canvas', { width: bitmap.width, height: bitmap.height });
+  const draw = canvas.getContext('2d')!;
+  draw.drawImage(bitmap, 0, 0);
+  for (const [color, width] of [['#000a', 6], ['#ffd400', 4]] as const) {
+    draw.strokeStyle = color;
+    draw.lineWidth = width;
+    draw.beginPath();
+    draw.arc(bitmap.width / 2, bitmap.height / 2, 22, 0, 2 * Math.PI);
+    draw.stroke();
+  }
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? picture), 'image/png'));
 }
 
 /** Wikimedia files whose title names the street and the town. */
@@ -981,7 +1036,12 @@ async function streetFiles(address: string, town: string) {
   }
 }
 
+let drawnPlace = '';
+
 function renderPlace() {
+  const scroll = drawnPlace === openPlace ? placePanel.scrollTop : 0;
+  drawnPlace = openPlace ?? '';
+  queueMicrotask(() => { placePanel.scrollTop = scroll; });
   placePanel.hidden = !openPlace || !tree;
   placePanel.replaceChildren();
   if (!openPlace || !tree) return;
@@ -1101,12 +1161,17 @@ function renderPlace() {
     spelled.set(id, before);
   }
   const addresses = [...spelled.values()];
+  // A kept view is attached to the person when the address is theirs alone.
+  const ownerOf = (names: Set<string>) => {
+    const people = [...new Set(mentions.filter((m) => names.has(m.person.name)).map((m) => m.person))];
+    return person ? keyOf(person) : people.length === 1 ? keyOf(people[0]) : undefined;
+  };
   const addressBlock = ({ address: a, exact, names }: (typeof addresses)[number]) => [
     h('a', { class: 'row', target: '_blank', rel: 'noopener noreferrer',
       href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a}, ${place}`)}` }, `🏠 ${a} ↗`),
     // Outside a journey, say whose address it is.
     person ? '' : h('p', { class: 'muted small' }, [...names].join(', ')),
-    addressPictures(a, place, exact),
+    addressPictures(a, place, exact, ownerOf(names)),
   ];
   // Pictures are fetched for the first addresses; the others on demand.
   const others = addresses.length > 3 ? h('button', { class: 'btn alt wide', onclick: (click: Event) => {

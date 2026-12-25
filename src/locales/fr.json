@@ -141,5 +141,8 @@
   "report.empty": "(vide)",
   "address.others": "Voir les {n} autres adresses",
   "living.all": "Toutes les personnes de ce fichier sont présumées vivantes (pas de décès, pas assez de dates) : elles sont masquées.",
-  "living.show": "Les afficher"
+  "living.show": "Les afficher",
+  "view.save": "Enregistrer l'image",
+  "view.saved": "Enregistrée dans le dossier",
+  "view.savedBrowser": "Enregistrée dans le navigateur (aucun dossier connecté)"
 }

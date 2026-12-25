@@ -11,7 +11,7 @@ Explore your family tree on a map.
 - Towns where your family was most numerous
 - Addresses found in your notes, for you to confirm
 - Add homes anywhere in the world, correct places and dates
-- A picture of each address: house front or aerial view
+- A picture of each address, house front or aerial view, saved in one click
 - Photos of houses and shops that you add
 - A list of your changes to enter in your genealogy software, and your photos
 - English, French, Spanish · light, dark and parchment themes

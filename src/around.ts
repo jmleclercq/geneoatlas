@@ -103,3 +103,10 @@ export async function frontPhoto(at: LonLat): Promise<StreetPhoto | undefined> {
   }
   return found.sort((a, b) => a.metres - b.metres)[0];
 }
+
+/** Stable name of a saved view, so that the same picture is not saved twice. */
+export function viewId(src: string) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < src.length; i++) hash = Math.imul(hash ^ src.charCodeAt(i), 0x01000193);
+  return `view-${(hash >>> 0).toString(36)}`;
+}

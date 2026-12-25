@@ -83,3 +83,5 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .main-view img{width:100%;aspect-ratio:10/7;object-fit:cover;border-radius:10px;display:block}
 .main-view .aerial a{display:block;position:relative}
 .main-view .aerial a::after{content:'';position:absolute;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);border:3px solid #ffd400;border-radius:50%;box-shadow:0 0 0 1px #000a}
+.keep{margin-top:6px}
+button.keep:disabled{opacity:.55;cursor:default}

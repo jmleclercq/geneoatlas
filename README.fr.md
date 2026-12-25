@@ -11,7 +11,7 @@ Explorez votre généalogie sur une carte.
 - Villes où la famille était la plus nombreuse
 - Adresses repérées dans vos notes, à valider
 - Ajout de domiciles partout dans le monde, correction des lieux et des dates
-- Une image de chaque adresse : façade ou vue aérienne
+- Une image de chaque adresse, façade ou vue aérienne, enregistrable d'un clic
 - Photos des maisons et des magasins, que vous ajoutez
 - La liste de vos modifications à reporter dans votre logiciel de généalogie, et vos photos
 - Anglais, français, espagnol · thèmes clair, sombre et parchemin
