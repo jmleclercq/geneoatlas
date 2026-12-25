@@ -10,6 +10,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)
 ![GEDCOM](https://img.shields.io/badge/GEDCOM-5.5%20%C2%B7%207-f59e0b)
 ![Languages](https://img.shields.io/badge/i18n-EN%20%C2%B7%20FR%20%C2%B7%20ES-ec4899)
+[![Patrocinar](https://img.shields.io/badge/%E2%99%A5-Patrocinar-db2777)](https://github.com/sponsors/jmleclercq)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-10b981)](CONTRIBUTING.md)
 
 ### Cada antepasado tuvo una puerta de casa. Vaya a verla.
